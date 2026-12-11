@@ -140,6 +140,7 @@ class RadioService : MediaLibraryService() {
             return Futures.immediateFuture(LibraryResult.ofItem(rootItem, params))
         }
 
+        @OptIn(UnstableApi::class)
         override fun onGetChildren(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -177,6 +178,7 @@ class RadioService : MediaLibraryService() {
             }
         }
 
+        @OptIn(UnstableApi::class)
         override fun onGetItem(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -204,10 +206,11 @@ class RadioService : MediaLibraryService() {
             }
 
             // Android Auto envia só mediaId — construir playlist completa para next/prev
-            val requestedId = mediaItems.firstOrNull()?.mediaId
+            val request = mediaItems.firstOrNull()
             return launchLibraryFuture {
-                val fullPlaylist = loadStationsByPlayTime().map { buildPlayableMediaItem(it) }
-                rotateToStart(fullPlaylist, requestedId)
+                val stations = loadStationsByPlayTime()
+                val startId = resolveStartId(stations, request?.mediaId, request?.requestMetadata?.searchQuery)
+                rotateToStart(stations.map { buildPlayableMediaItem(it) }, startId)
             }
         }
 
@@ -217,8 +220,7 @@ class RadioService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = launchLibraryFuture {
             val stations = loadStationsByPlayTime()
-            val lastPlayedId = stations.maxByOrNull { it.lastPlayed ?: 0L }?.uuid
-            val playlist = rotateToStart(stations.map { buildPlayableMediaItem(it) }, lastPlayedId)
+            val playlist = rotateToStart(stations.map { buildPlayableMediaItem(it) }, lastPlayedId(stations))
             MediaSession.MediaItemsWithStartPosition(playlist, 0, C.TIME_UNSET)
         }
     }
@@ -228,6 +230,21 @@ class RadioService : MediaLibraryService() {
 
     private suspend fun loadStationsByPlayTime(): List<pt.pauloliveira.wradio.domain.model.Station> =
         repository.getAllStations().first().sortedByDescending { it.totalPlayTime }
+
+    // Voice search ("play X on wRadio") arrives as a searchQuery without a mediaId.
+    private fun resolveStartId(stations: List<pt.pauloliveira.wradio.domain.model.Station>, mediaId: String?, searchQuery: String?): String? {
+        if (searchQuery == null) return mediaId
+        return findStationByName(stations, searchQuery)?.uuid ?: lastPlayedId(stations)
+    }
+
+    private fun findStationByName(stations: List<pt.pauloliveira.wradio.domain.model.Station>, query: String): pt.pauloliveira.wradio.domain.model.Station? {
+        val normalizedQuery = query.trim()
+        if (normalizedQuery.isEmpty()) return null
+        return stations.firstOrNull { it.name.contains(normalizedQuery, ignoreCase = true) }
+    }
+
+    private fun lastPlayedId(stations: List<pt.pauloliveira.wradio.domain.model.Station>): String? =
+        stations.maxByOrNull { it.lastPlayed ?: 0L }?.uuid
 
     private fun rotateToStart(playlist: List<MediaItem>, mediaId: String?): MutableList<MediaItem> {
         val startIndex = playlist.indexOfFirst { it.mediaId == mediaId }

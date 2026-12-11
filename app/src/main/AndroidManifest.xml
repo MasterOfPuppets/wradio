@@ -31,12 +31,18 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
+        <!-- Exported so Android Auto can load station logos; read-only and serves logo images only. -->
         <provider
             android:name=".data.content.LogoContentProvider"
             android:authorities="pt.pauloliveira.wradio.logos"
             android:exported="true"
-            android:grantUriPermissions="true" />
+            android:grantUriPermissions="true"
+            tools:ignore="ExportedContentProvider" />
 
         <service
             android:name=".service.RadioService"

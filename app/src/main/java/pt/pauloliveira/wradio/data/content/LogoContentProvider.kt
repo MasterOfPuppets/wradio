@@ -12,6 +12,7 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.runBlocking
 import pt.pauloliveira.wradio.data.local.dao.StationDao
 import java.io.File
+import androidx.core.net.toUri
 
 class LogoContentProvider : ContentProvider() {
 
@@ -19,7 +20,7 @@ class LogoContentProvider : ContentProvider() {
         const val AUTHORITY = "pt.pauloliveira.wradio.logos"
 
         fun getLogoUri(uuid: String): Uri =
-            Uri.parse("content://$AUTHORITY/$uuid")
+            "content://$AUTHORITY/$uuid".toUri()
     }
 
     @EntryPoint

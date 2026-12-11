@@ -29,6 +29,7 @@ import pt.pauloliveira.wradio.service.RadioService
 import pt.pauloliveira.wradio.service.diagnostics.PlaybackDiagnosticsLogger
 import javax.inject.Inject
 import javax.inject.Singleton
+import androidx.core.net.toUri
 
 @Singleton
 class WRadioPlayerClient @Inject constructor(
@@ -358,7 +359,7 @@ class WRadioPlayerClient @Inject constructor(
             .setUri(cleanUrl)
             .setRequestMetadata(
                 MediaItem.RequestMetadata.Builder()
-                    .setMediaUri(Uri.parse(cleanUrl))
+                    .setMediaUri(cleanUrl.toUri())
                     .build()
             )
             .setMediaMetadata(

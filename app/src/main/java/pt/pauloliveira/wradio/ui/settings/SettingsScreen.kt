@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -71,10 +72,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val appVersion = BuildConfig.VERSION_NAME
     val bufferSize by viewModel.bufferSize.collectAsState()
-    val duckLevel by viewModel.duckLevel.collectAsState()
     val bluetoothAutoPause by viewModel.bluetoothAutoPause.collectAsState()
-    val preferredAudioDeviceName by viewModel.preferredAudioDeviceName.collectAsState()
-    val knownBluetoothDevices by viewModel.knownBluetoothDevices.collectAsState()
     val sourcesRefreshState by viewModel.sourcesRefreshState.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
     val exportImportState by viewModel.exportImportState.collectAsState()
@@ -106,7 +104,7 @@ fun SettingsScreen(
             is ExportImportState.ExportSuccess -> {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.msg_export_success, state.count),
+                    context.resources.getQuantityString(R.plurals.msg_export_success, state.count, state.count),
                     Toast.LENGTH_LONG
                 ).show()
                 viewModel.clearExportImportState()
@@ -115,8 +113,9 @@ fun SettingsScreen(
             is ExportImportState.ImportSuccess -> {
                 Toast.makeText(
                     context,
-                    context.getString(
-                        R.string.msg_import_success,
+                    context.resources.getQuantityString(
+                        R.plurals.msg_import_success,
+                        state.result.added,
                         state.result.added,
                         state.result.skipped
                     ),
@@ -148,7 +147,7 @@ fun SettingsScreen(
             SettingsItem(
                 icon = Icons.Default.Speed,
                 title = stringResource(R.string.settings_buffer_size),
-                subtitle = stringResource(R.string.label_seconds, bufferSize),
+                subtitle = pluralStringResource(R.plurals.label_seconds, bufferSize, bufferSize),
                 onClick = { showBufferDialog = true }
             )
             Text(
@@ -360,101 +359,6 @@ private fun buildExportFileName(name: String): String {
 }
 
 @Composable
-fun PreferredDeviceDialog(
-    currentValue: String,
-    knownDevices: Set<String>,
-    onDismiss: () -> Unit,
-    onSelected: (String) -> Unit
-) {
-    var selected by remember { mutableStateOf(currentValue) }
-    val options = listOf("") + knownDevices.sorted()
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dialog_preferred_device_title)) },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(R.string.dialog_preferred_device_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                options.forEach { name ->
-                    val label = if (name.isBlank())
-                        stringResource(R.string.settings_preferred_audio_device_value_default)
-                    else name
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = (name == selected),
-                                onClick = { selected = name },
-                                role = Role.RadioButton
-                            )
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = (name == selected), onClick = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = label, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSelected(selected) }) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
-    )
-}
-
-@Composable
-fun DuckLevelDialog(
-    currentValue: Float,
-    onDismiss: () -> Unit,
-    onSelected: (Float) -> Unit
-) {
-    var sliderValue by rememberSaveable { mutableStateOf(currentValue) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dialog_duck_title)) },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(R.string.settings_duck_level_value, (sliderValue * 100).toInt()),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Slider(
-                    value = sliderValue,
-                    onValueChange = { sliderValue = it },
-                    valueRange = 0f..1f,
-                    steps = 19
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSelected(sliderValue) }) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
-    )
-}
-
-@Composable
 fun SettingsToggleItem(
     icon: ImageVector,
     title: String,
@@ -566,7 +470,7 @@ fun BufferSelectionDialog(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = stringResource(R.string.label_seconds, seconds),
+                                text = pluralStringResource(R.plurals.label_seconds, seconds, seconds),
                                 style = MaterialTheme.typography.bodyLarge
                             )
                         }

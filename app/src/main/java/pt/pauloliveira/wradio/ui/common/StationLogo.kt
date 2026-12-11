@@ -23,11 +23,11 @@ import kotlin.math.absoluteValue
 
 @Composable
 fun StationLogo(
-    logoBlob: ByteArray? = null,
-    url: String? = null,
     uuid: String,
+    shape: Shape,
     modifier: Modifier = Modifier,
-    shape: Shape
+    logoBlob: ByteArray? = null,
+    url: String? = null
 ) {
     val dynamicColor = remember(uuid) {
         val hue = (uuid.hashCode() % 360).absoluteValue.toFloat()

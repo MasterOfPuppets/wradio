@@ -45,6 +45,7 @@ import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.ui.common.StationLogo
 import java.io.ByteArrayOutputStream
 import java.net.URL
+import androidx.core.graphics.scale
 
 private const val LOGO_SIZE = 128
 
@@ -74,7 +75,7 @@ private fun resizeAndCompressImage(context: Context, sourceUri: Uri): ByteArray?
         val xOffset = (sampled.width - cropSize) / 2
         val yOffset = (sampled.height - cropSize) / 2
         val cropped = Bitmap.createBitmap(sampled, xOffset, yOffset, cropSize, cropSize)
-        val resized = Bitmap.createScaledBitmap(cropped, LOGO_SIZE, LOGO_SIZE, true)
+        val resized = cropped.scale(LOGO_SIZE, LOGO_SIZE)
 
         if (cropped != sampled) sampled.recycle()
         if (resized != cropped) cropped.recycle()
@@ -108,7 +109,7 @@ private suspend fun downloadAndCompressFromUrl(url: String): ByteArray? = withCo
         val xOffset = (original.width - cropSize) / 2
         val yOffset = (original.height - cropSize) / 2
         val cropped = Bitmap.createBitmap(original, xOffset, yOffset, cropSize, cropSize)
-        val resized = Bitmap.createScaledBitmap(cropped, LOGO_SIZE, LOGO_SIZE, true)
+        val resized = cropped.scale(LOGO_SIZE, LOGO_SIZE)
 
         if (cropped != original) original.recycle()
         if (resized != cropped) cropped.recycle()

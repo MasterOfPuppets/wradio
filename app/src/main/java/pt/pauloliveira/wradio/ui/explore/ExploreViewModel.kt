@@ -23,6 +23,7 @@ import pt.pauloliveira.wradio.service.connection.WRadioPlayerClient
 import java.io.ByteArrayOutputStream
 import java.net.URL
 import javax.inject.Inject
+import androidx.core.graphics.scale
 
 private const val LOGO_SIZE = 128
 
@@ -143,7 +144,7 @@ class ExploreViewModel @Inject constructor(
             val xOffset = (original.width - cropSize) / 2
             val yOffset = (original.height - cropSize) / 2
             val cropped = Bitmap.createBitmap(original, xOffset, yOffset, cropSize, cropSize)
-            val resized = Bitmap.createScaledBitmap(cropped, LOGO_SIZE, LOGO_SIZE, true)
+            val resized = cropped.scale(LOGO_SIZE, LOGO_SIZE)
 
             if (cropped != original) original.recycle()
             if (resized != cropped) cropped.recycle()

@@ -40,13 +40,6 @@ class SettingsViewModel @Inject constructor(
             initialValue = 30
         )
 
-    val duckLevel: StateFlow<Float> = preferencesRepository.getDuckLevel()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = 0.1f
-        )
-
     val bluetoothAutoPause: StateFlow<Boolean> = preferencesRepository.getBluetoothAutoPause()
         .stateIn(
             scope = viewModelScope,
@@ -54,39 +47,13 @@ class SettingsViewModel @Inject constructor(
             initialValue = true
         )
 
-    val preferredAudioDeviceName: StateFlow<String> = preferencesRepository.getPreferredAudioDeviceName()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = ""
-        )
-
-    val knownBluetoothDevices: StateFlow<Set<String>> = preferencesRepository.getKnownBluetoothDevices()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptySet()
-        )
-
     suspend fun saveBufferSize(seconds: Int) {
         preferencesRepository.setBufferSeconds(seconds)
-    }
-
-    fun saveDuckLevel(level: Float) {
-        viewModelScope.launch {
-            preferencesRepository.setDuckLevel(level)
-        }
     }
 
     fun saveBluetoothAutoPause(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setBluetoothAutoPause(enabled)
-        }
-    }
-
-    fun savePreferredAudioDeviceName(name: String) {
-        viewModelScope.launch {
-            preferencesRepository.setPreferredAudioDeviceName(name)
         }
     }
 

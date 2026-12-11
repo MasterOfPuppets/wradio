@@ -30,7 +30,6 @@
     <string name="home_title">My Radio</string>
     <string name="home_empty_title">No stations found</string>
     <string name="home_empty_message">Get new web radios in the \"Explore\" section\nor insert your own in the \"Manage\" section.</string>
-    <string name="action_add_sample_stations">Add sample stations</string>
     <string name="cd_sort_field_name">Sort by name</string>
     <string name="cd_sort_field_total_play_time">Sort by total play time</string>
     <string name="cd_sort_direction_asc">Ascending order</string>
@@ -74,20 +73,14 @@
     <string name="settings_group_playback">Playback</string>
     <string name="settings_buffer_size">Buffer Size</string>
     <string name="settings_buffer_desc">Higher values help on unstable networks. Requires restart.</string>
-    <string name="settings_duck_level">Volume During Ducking</string>
-    <string name="settings_duck_level_value">%d%%</string>
-    <string name="settings_duck_desc">Volume level when another app (e.g. navigation) needs audio.</string>
     <string name="settings_bt_pause">Pause on Bluetooth Disconnect</string>
     <string name="settings_bt_pause_desc">Stop playback when a Bluetooth device disconnects.</string>
-    <string name="settings_preferred_audio_device">Preferred Audio Device (Android Auto)</string>
-    <string name="settings_preferred_audio_device_desc">Force audio to a specific Bluetooth device when Android Auto is active.</string>
-    <string name="settings_preferred_audio_device_value_default">Default (system decides)</string>
-    <string name="dialog_preferred_device_title">Preferred Audio Device</string>
-    <string name="dialog_preferred_device_note">Only applies when Android Auto is active. Select the device that should receive the audio (e.g. your car radio).</string>
 
     <string name="dialog_buffer_title">Set Buffer Length</string>
-    <string name="dialog_duck_title">Set Duck Volume</string>
-    <string name="label_seconds">%d seconds</string>
+    <plurals name="label_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
 
     <!-- New buffer settings dialog -->
     <string name="dialog_restart_title">Restart Required</string>
@@ -104,8 +97,14 @@
     <string name="dialog_export_title">Export List</string>
     <string name="dialog_export_name_label">List name</string>
     <string name="action_export">Export</string>
-    <string name="msg_export_success">Exported %d stations</string>
-    <string name="msg_import_success">Added %1$d stations, %2$d skipped (duplicates)</string>
+    <plurals name="msg_export_success">
+        <item quantity="one">Exported %d station</item>
+        <item quantity="other">Exported %d stations</item>
+    </plurals>
+    <plurals name="msg_import_success">
+        <item quantity="one">Added %1$d station, %2$d skipped (duplicates)</item>
+        <item quantity="other">Added %1$d stations, %2$d skipped (duplicates)</item>
+    </plurals>
     <string name="msg_export_error">Error: %s</string>
 
     <!-- Backup Restore Dialog -->

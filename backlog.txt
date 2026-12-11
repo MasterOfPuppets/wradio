@@ -7,7 +7,7 @@
 - [x] Multi-directory search infrastructure (Radio Browser)
 - [x] Source label mechanism (hidden while single provider)
 - [x] APK auto-naming (wradio-{version}.apk)
-- [x] Android Auto search implementation with local + remote results (v1.4)
+- [x] Android Auto search implementation with local + remote results (v1.4) — removed in v1.5 refactor (1cf3dd6), see Pending
 - [x] Fix playback architecture — onAddMediaItems 1:1 map, dedicated streaming OkHttpClient (v1.5)
 - [x] Separate CRUD — create/update/updateStats/delete with validation (v1.5)
 - [x] Preview without playtime tracking (v1.5)
@@ -18,21 +18,33 @@
 - [x] Unit tests for Repository CRUD and ManagementViewModel (v1.5)
 - [x] Export/Import/Merge "My Radios" station list — JSON backup, file picker, merge by URL (v1.5)
 - [x] Enhanced station logo fallback — gradient placeholder by UUID + favicon download on save to "My Radios" (v1.5)
-- [x] Preferred audio device setting for Android Auto — force BT_RADIO when Bytelink/AA steals audio (v1.6)
+- [x] Preferred audio device setting for Android Auto — force BT_RADIO when Bytelink/AA steals audio (v1.6) — removed afterwards along with duck level (7df4edf)
 - [x] Buffering watchdog (30s) — auto-retry stale stream after BT reconnect (v1.6)
 - [x] Stale MediaController detection — reconnect instead of silently dropping commands (v1.6)
-- [x] Playback diagnostics logger — file-based event log for BT/audio routing issues (v1.6)
+- [x] Playback diagnostics logger — file-based event log for BT/audio routing issues (v1.6) — still used by WRadioPlayerClient
+- [x] Upgrade AGP 8.7.3 → 8.13.2 (Gradle 9.2.1)
+- [x] Safe Room migrations — destructive fallback only from v1, schema exported to app/schemas
+- [x] Single Room instance — LogoContentProvider uses the Hilt StationDao
+- [x] No main-thread blocking in RadioService — async library callbacks, cached BT auto-pause preference
+- [x] Playback resumption from media buttons — play on motorbike/AA/headset restarts last station after service is killed
+- [x] Android Auto voice search by station name ("play X on WRadio") — local stations only; pending in-car validation
+- [x] Lint cleanup — errors fixed, unused resources, plurals, KTX, dead duck/preferred-device code removed
 
 ## Pending / Ideas
 
 - [ ] Sleep timer — stop playback after X minutes
 - [ ] Home screen widget — mini-player on Android launcher
 - [ ] Now playing metadata history — show last N tracks in future fullscreen player (TBD if worth it)
-- [ ] Shoutcast integration (waiting for API key approval — likely won't happen)
+- [ ] Use AI and search engine to auto-generate station metadata (name, genre, logo) from stream URL or if missing from Radio Browser
+- [ ] Share/import station from URL/QR Code — add to "My Radios" or open in browser
+- [ ] Restore Android Auto search (local + Radio Browser), removed in v1.5
+- [ ] Monochrome launcher icon (themed icons on Android 13+) — needs a design asset
+- [ ] Dependency upgrades + targetSdk 35/36 — dedicated branch; AGP 9 needs build script migration (variant API, built-in Kotlin, KSP2, Hilt)
 
 ## Notes
 
 - Source label mechanism (RB/SC/IC) exists in code but is hidden when only one provider returns results. Will show automatically when a second provider is active.
-- Favourites concept is already covered by "sort by totalPlayTime desc" — most listened = favourites.
+- Voice assistant on the phone (Gemini) does not route media requests to WRadio (sideloaded app, never reaches the app). Android Auto voice goes through the media session and is handled.
+- Media button priority is an Android rule: play goes to the last app that played audio (e.g. YouTube). Not fixable in-app.
 - Update checker currently works with `v1.4`-style tags and GitHub's `latest` release, but future hardening should fetch/compare releases by highest semantic version so release ordering quirks do not affect update detection.
-- v1.5 was a major stability release fixing bugs introduced in v1.4 (Android Auto). Architecture was redesigned with clear separation of concerns.
+
