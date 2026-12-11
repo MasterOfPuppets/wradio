@@ -39,6 +39,9 @@
 - [ ] Share/import station from URL/QR Code — add to "My Radios" or open in browser
 - [ ] Restore Android Auto search (local + Radio Browser), removed in v1.5
 - [ ] Monochrome launcher icon (themed icons on Android 13+) — needs a design asset
+- [ ] Icecast as second source — dir.xiph.org/yp.xml (~9.4 MB, no key, no search API): download weekly on Wi-Fi, drop entries without listen_url (~13k usable of ~33k), search locally. ~97% of streams not in Radio Browser; no logo/country/homepage
+- [ ] Share manually added stations to Radio Browser (POST /json/add) — explicit opt-in per station, check stream plays, dedupe via /json/stations/byurl, never send URLs with credentials
+- [ ] Get WRadio listed on Radio Browser's list of apps/players using the API
 - [ ] Dependency upgrades + targetSdk 35/36 — dedicated branch; AGP 9 needs build script migration (variant API, built-in Kotlin, KSP2, Hilt)
 
 ## Notes
