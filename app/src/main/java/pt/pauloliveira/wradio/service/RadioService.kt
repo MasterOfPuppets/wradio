@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
@@ -208,6 +209,17 @@ class RadioService : MediaLibraryService() {
                 val fullPlaylist = loadStationsByPlayTime().map { buildPlayableMediaItem(it) }
                 rotateToStart(fullPlaylist, requestedId)
             }
+        }
+
+        @OptIn(UnstableApi::class)
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = launchLibraryFuture {
+            val stations = loadStationsByPlayTime()
+            val lastPlayedId = stations.maxByOrNull { it.lastPlayed ?: 0L }?.uuid
+            val playlist = rotateToStart(stations.map { buildPlayableMediaItem(it) }, lastPlayedId)
+            MediaSession.MediaItemsWithStartPosition(playlist, 0, C.TIME_UNSET)
         }
     }
 
