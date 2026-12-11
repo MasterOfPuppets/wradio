@@ -42,6 +42,10 @@ android {
     }
 
 
+    sourceSets {
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
+
     applicationVariants.all {
         val variant = this
         outputs.all {
@@ -49,6 +53,10 @@ android {
             output.outputFileName = "wradio-${variant.versionName}.apk"
         }
     }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {

@@ -5,9 +5,12 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import androidx.room.Room
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.runBlocking
-import pt.pauloliveira.wradio.data.local.WRadioDatabase
+import pt.pauloliveira.wradio.data.local.dao.StationDao
 import java.io.File
 
 class LogoContentProvider : ContentProvider() {
@@ -19,18 +22,24 @@ class LogoContentProvider : ContentProvider() {
             Uri.parse("content://$AUTHORITY/$uuid")
     }
 
-    private val database by lazy {
-        Room.databaseBuilder(
-            context!!.applicationContext,
-            WRadioDatabase::class.java,
-            "wradio_db"
-        ).fallbackToDestructiveMigration().build()
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface LogoProviderEntryPoint {
+        fun stationDao(): StationDao
     }
 
+    // Providers are created before Application.onCreate, so the Hilt graph is resolved lazily on first use.
+    private val stationDao by lazy {
+        EntryPointAccessors
+            .fromApplication(context!!.applicationContext, LogoProviderEntryPoint::class.java)
+            .stationDao()
+    }
+
+    // openFile is synchronous by contract and runs on a Binder thread, so blocking here is safe.
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
         val uuid = uri.lastPathSegment ?: return null
         val blob = runBlocking {
-            database.stationDao.getLogoBlob(uuid)
+            stationDao.getLogoBlob(uuid)
         } ?: return null
 
         val cacheDir = File(context!!.cacheDir, "logo_cache").apply { mkdirs() }

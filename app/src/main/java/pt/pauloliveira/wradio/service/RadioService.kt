@@ -26,9 +26,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import androidx.concurrent.futures.SuspendToFutureAdapter
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import pt.pauloliveira.wradio.domain.repository.PreferencesRepository
 import pt.pauloliveira.wradio.domain.repository.StationRepository
 import pt.pauloliveira.wradio.service.connection.WRadioPlayerClient
@@ -41,6 +44,7 @@ class RadioService : MediaLibraryService() {
     companion object {
         private const val MEDIA_ROOT_ID = "wradio_root"
         private const val MEDIA_MY_RADIOS_ID = "wradio_my_radios"
+        private const val DEFAULT_BLUETOOTH_AUTO_PAUSE = true
     }
 
     @Inject
@@ -56,14 +60,14 @@ class RadioService : MediaLibraryService() {
     private var currentPlayingUuid: String? = null
     private val MIN_LISTEN_THRESHOLD = 60000L
 
+    // Cached so the noisy broadcast can pause synchronously, before audio is rerouted to the speaker.
+    private lateinit var bluetoothAutoPause: StateFlow<Boolean>
+
     // Audio becoming noisy receiver (BT disconnected, headphones unplugged)
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                val shouldAutoPause = runBlocking {
-                    preferencesRepository.getBluetoothAutoPause().first()
-                }
-                if (shouldAutoPause && player.isPlaying) {
+                if (bluetoothAutoPause.value && player.isPlaying) {
                     player.pause()
                 }
             }
@@ -160,17 +164,9 @@ class RadioService : MediaLibraryService() {
                         LibraryResult.ofItemList(ImmutableList.of(myRadiosFolder), params)
                     )
                 }
-                MEDIA_MY_RADIOS_ID -> {
-                    val stations = runBlocking {
-                        repository.getAllStations().first()
-                    }
-                    val sorted = stations.sortedByDescending { it.totalPlayTime }
-                    val mediaItems = sorted.map { station ->
-                        buildBrowsableMediaItem(station)
-                    }
-                    Futures.immediateFuture(
-                        LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), params)
-                    )
+                MEDIA_MY_RADIOS_ID -> launchLibraryFuture {
+                    val mediaItems = loadStationsByPlayTime().map { buildBrowsableMediaItem(it) }
+                    LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), params)
                 }
                 else -> {
                     Futures.immediateFuture(
@@ -185,18 +181,13 @@ class RadioService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             mediaId: String
         ): ListenableFuture<LibraryResult<MediaItem>> {
-            val stations = runBlocking {
-                repository.getAllStations().first()
-            }
-            val station = stations.find { it.uuid == mediaId }
-            return if (station != null) {
-                Futures.immediateFuture(
+            return launchLibraryFuture {
+                val station = repository.getAllStations().first().find { it.uuid == mediaId }
+                if (station != null) {
                     LibraryResult.ofItem(buildPlayableMediaItem(station), null)
-                )
-            } else {
-                Futures.immediateFuture(
+                } else {
                     LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-                )
+                }
             }
         }
 
@@ -212,21 +203,24 @@ class RadioService : MediaLibraryService() {
             }
 
             // Android Auto envia só mediaId — construir playlist completa para next/prev
-            val stations = runBlocking {
-                repository.getAllStations().first()
-            }
-            val sorted = stations.sortedByDescending { it.totalPlayTime }
             val requestedId = mediaItems.firstOrNull()?.mediaId
-            val fullPlaylist = sorted.map { buildPlayableMediaItem(it) }.toMutableList()
-
-            val startIndex = fullPlaylist.indexOfFirst { it.mediaId == requestedId }
-            if (startIndex > 0) {
-                val reordered = (fullPlaylist.subList(startIndex, fullPlaylist.size) +
-                    fullPlaylist.subList(0, startIndex)).toMutableList()
-                return Futures.immediateFuture(reordered)
+            return launchLibraryFuture {
+                val fullPlaylist = loadStationsByPlayTime().map { buildPlayableMediaItem(it) }
+                rotateToStart(fullPlaylist, requestedId)
             }
-            return Futures.immediateFuture(fullPlaylist)
         }
+    }
+
+    private fun <T> launchLibraryFuture(block: suspend () -> T): ListenableFuture<T> =
+        SuspendToFutureAdapter.launchFuture(serviceScope.coroutineContext) { block() }
+
+    private suspend fun loadStationsByPlayTime(): List<pt.pauloliveira.wradio.domain.model.Station> =
+        repository.getAllStations().first().sortedByDescending { it.totalPlayTime }
+
+    private fun rotateToStart(playlist: List<MediaItem>, mediaId: String?): MutableList<MediaItem> {
+        val startIndex = playlist.indexOfFirst { it.mediaId == mediaId }
+        if (startIndex <= 0) return playlist.toMutableList()
+        return (playlist.subList(startIndex, playlist.size) + playlist.subList(0, startIndex)).toMutableList()
     }
 
     private fun buildBrowsableMediaItem(station: pt.pauloliveira.wradio.domain.model.Station): MediaItem {
@@ -285,6 +279,8 @@ class RadioService : MediaLibraryService() {
         super.onCreate()
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, librarySessionCallback).build()
         player.addListener(playerListener)
+        bluetoothAutoPause = preferencesRepository.getBluetoothAutoPause()
+            .stateIn(serviceScope, SharingStarted.Eagerly, DEFAULT_BLUETOOTH_AUTO_PAUSE)
         registerBluetoothReceiver()
     }
 
