@@ -29,10 +29,13 @@
 - [x] Playback resumption from media buttons — play on motorbike/AA/headset restarts last station after service is killed
 - [x] Android Auto voice search by station name ("play X on WRadio") — local stations only; pending in-car validation
 - [x] Lint cleanup — errors fixed, unused resources, plurals, KTX, dead duck/preferred-device code removed
+- [x] Web page stream scraper — Explore search accepts a radio website address, crawls the page (no label heuristics, server response decides) and lists the streams found; hints in scraper.json (remote-updatable) (v1.8)
+- [x] Help sheet on every screen and actions on the empty My Radios screen (v1.8)
 
 ## Pending / Ideas
 
-- [ ] NEXT: HTML page stream scraper — given a radio's website URL (for stations missing or broken in the directories), extract one or more stream URLs from the page (e.g. behind "Listen Now" / "Ouvir agora" buttons)
+- [ ] HLS playback — add media3-exoplayer-hls; some Radio Browser stations resolve to .m3u8 and do not play (e.g. Progzilla: radio.progzilla.com/main -> live.m3u8). Then let the page scraper accept HLS playlists too
+- [ ] AzuraCast detection in the page scraper — /api/nowplaying/{station} gives the official name and every mount/bitrate
 - [ ] Sleep timer — stop playback after X minutes
 - [ ] Home screen widget — mini-player on Android launcher
 - [ ] Now playing metadata history — show last N tracks in future fullscreen player (TBD if worth it)

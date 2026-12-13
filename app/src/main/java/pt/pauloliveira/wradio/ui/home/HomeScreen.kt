@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SortByAlpha
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -40,10 +41,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import pt.pauloliveira.wradio.R
 import pt.pauloliveira.wradio.domain.model.Station
+import pt.pauloliveira.wradio.ui.common.HelpButton
 import pt.pauloliveira.wradio.ui.common.StationLogo
 
 @Composable
 fun HomeScreen(
+    onHelpClick: () -> Unit,
+    onExploreClick: () -> Unit,
+    onAddStationClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val stations by viewModel.stations.collectAsState()
@@ -55,12 +60,15 @@ fun HomeScreen(
             sortField = sortField,
             sortDirection = sortDirection,
             onSortFieldClick = { viewModel.toggleSortField() },
-            onSortDirectionClick = { viewModel.toggleSortDirection() }
+            onSortDirectionClick = { viewModel.toggleSortDirection() },
+            onHelpClick = onHelpClick
         )
 
         if (stations.isEmpty()) {
             HomeEmptyState(
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                onExploreClick = onExploreClick,
+                onAddStationClick = onAddStationClick
             )
         } else {
             StationList(
@@ -79,7 +87,8 @@ fun HomeHeader(
     sortField: HomeViewModel.SortField,
     sortDirection: HomeViewModel.SortDirection,
     onSortFieldClick: () -> Unit,
-    onSortDirectionClick: () -> Unit
+    onSortDirectionClick: () -> Unit,
+    onHelpClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -120,11 +129,15 @@ fun HomeHeader(
             }
             Icon(imageVector = directionIcon, contentDescription = directionDescription)
         }
+
+        HelpButton(onClick = onHelpClick)
     }
 }
 
 @Composable
 fun HomeEmptyState(
+    onExploreClick: () -> Unit,
+    onAddStationClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -149,6 +162,18 @@ fun HomeEmptyState(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(onClick = onExploreClick) {
+                Text(text = stringResource(R.string.home_empty_action_explore))
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(onClick = onAddStationClick) {
+                Text(text = stringResource(R.string.home_empty_action_add))
+            }
         }
     }
 }

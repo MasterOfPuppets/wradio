@@ -31,6 +31,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,8 @@ import pt.pauloliveira.wradio.ui.common.StationLogo
 
 @Composable
 fun ManagementScreen(
+    openAddDialog: Boolean = false,
+    onAddDialogOpened: () -> Unit = {},
     viewModel: ManagementViewModel = hiltViewModel()
 ) {
     val stations by viewModel.stations.collectAsState()
@@ -60,6 +63,12 @@ fun ManagementScreen(
     var showDialog by remember { mutableStateOf(false) }
     var stationToEdit by remember { mutableStateOf<Station?>(null) }
    var stationToDelete by remember { mutableStateOf<Station?>(null) }
+    LaunchedEffect(openAddDialog) {
+        if (!openAddDialog) return@LaunchedEffect
+        stationToEdit = null
+        showDialog = true
+        onAddDialogOpened()
+    }
    if (showDialog) {
         AddEditStationDialog(
             stationToEdit = stationToEdit,

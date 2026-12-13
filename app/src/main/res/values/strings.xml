@@ -14,7 +14,7 @@
     <string name="state_buffering">Buffering…</string>
 
     <!-- Explore Screen -->
-    <string name="explore_search_hint">Search radio, tag or country…</string>
+    <string name="explore_search_hint">Search radio, tag, country or webpage address…</string>
     <string name="error_network">network error: %1$s</string>
     <string name="error_no_results">No radio found with: %1$s</string>
     <string name="lbl_bitrate">Bitrate</string>
@@ -30,6 +30,8 @@
     <string name="home_title">My Radio</string>
     <string name="home_empty_title">No stations found</string>
     <string name="home_empty_message">Get new web radios in the \"Explore\" section\nor insert your own in the \"Manage\" section.</string>
+    <string name="home_empty_action_explore">Explore and import stations</string>
+    <string name="home_empty_action_add">Manually add station</string>
     <string name="cd_sort_field_name">Sort by name</string>
     <string name="cd_sort_field_total_play_time">Sort by total play time</string>
     <string name="cd_sort_direction_asc">Ascending order</string>
@@ -123,6 +125,31 @@
     <!-- Feedback Messages -->
     <string name="msg_station_deleted">Station deleted.</string>
     <string name="msg_station_saved">Station saved.</string>
+    <!-- Help -->
+    <string name="cd_help">Help</string>
+    <string name="help_title">How this screen works</string>
+    <string name="help_my_radios_play_title">Play a station</string>
+    <string name="help_my_radios_play_body">Tap a station to play it. The list works as a playlist: next and previous on the mini-player, headset, motorbike controls or Android Auto move through it.</string>
+    <string name="help_my_radios_sort_title">Sort</string>
+    <string name="help_my_radios_sort_body">Sort by name or by total listening time, in ascending or descending order. Only sessions longer than one minute count as listening time.</string>
+    <string name="help_my_radios_auto_title">Android Auto</string>
+    <string name="help_my_radios_auto_body">Your stations are also available in Android Auto.</string>
+    <string name="help_explore_search_title">Search the directory</string>
+    <string name="help_explore_search_body">Type a station name, a genre tag or a country to search the Radio Browser directory.</string>
+    <string name="help_explore_web_title">Search a radio\'s website</string>
+    <string name="help_explore_web_body">Type the address of a radio\'s website (for example radio.example.com) to look for its streams directly on the page. Useful for stations missing from the directory or with broken links. The directory is searched by the site\'s name at the same time; results from the page may be marked WEB.</string>
+    <string name="help_explore_import_title">Preview and import</string>
+    <string name="help_explore_import_body">Preview plays a station without saving it. Import adds it to My Radios. Stations you already have are marked as saved.</string>
+    <string name="help_manage_add_title">Add a station</string>
+    <string name="help_manage_add_body">Use the + button to add a station by hand: a name, the stream URL and an optional logo from a link or from your gallery.</string>
+    <string name="help_manage_edit_title">Edit and delete</string>
+    <string name="help_manage_edit_body">Use the pencil to edit a station and the bin to delete it. Stations you added yourself or found on a website are marked [Manual].</string>
+    <string name="help_settings_playback_title">Playback</string>
+    <string name="help_settings_playback_body">A bigger buffer helps on unstable networks but takes effect only after a restart. You can also choose to stop playback when a Bluetooth device disconnects.</string>
+    <string name="help_settings_data_title">Data &amp; storage</string>
+    <string name="help_settings_data_body">Export your stations to a file and import them later or on another phone; duplicates are skipped. Factory reset deletes all stations and settings.</string>
+    <string name="help_settings_about_title">Sources and updates</string>
+    <string name="help_settings_about_body">Update Sources checks for new radio directories. The version entry tells you when a new WRadio version is available.</string>
 
     <!-- Update Check -->
     <string name="settings_update_checking">checking…</string>

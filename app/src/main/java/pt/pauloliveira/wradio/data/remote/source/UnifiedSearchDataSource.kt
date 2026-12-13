@@ -4,14 +4,18 @@ import com.squareup.moshi.Moshi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import pt.pauloliveira.wradio.data.remote.dto.RadioBrowserInfoDto
+import pt.pauloliveira.wradio.data.remote.scraper.WebAddress
+import pt.pauloliveira.wradio.data.remote.scraper.WebAddressParser
 import pt.pauloliveira.wradio.domain.model.Source
 import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.domain.repository.SourceConfigRepository
+import pt.pauloliveira.wradio.domain.repository.StationPageScraper
 import javax.inject.Inject
 
 /**
@@ -29,10 +33,32 @@ data class SearchResult(
 class UnifiedSearchDataSource @Inject constructor(
     private val sourceConfigRepository: SourceConfigRepository,
     private val okHttpClient: OkHttpClient,
-    private val moshi: Moshi
+    private val moshi: Moshi,
+    private val webAddressParser: WebAddressParser,
+    private val stationPageScraper: StationPageScraper
 ) {
 
-    suspend fun search(query: String, limit: Int = 50): List<SearchResult> =
+    companion object {
+        const val WEB_PAGE_SOURCE_ID = "web-page"
+    }
+
+    /**
+     * A query that is a web address also scrapes that page for streams, and the directories are
+     * searched by the address' domain name instead of the raw text.
+     */
+    suspend fun search(query: String, limit: Int = 50): List<SearchResult> {
+        val address = webAddressParser.parse(query) ?: return searchDirectories(query, limit)
+        return coroutineScope {
+            val directoryResults = async { searchDirectories(address.searchTerm, limit) }
+            val pageResults = async { scrapePage(address) }
+            (directoryResults.await() + pageResults.await()).distinctBy { it.station.streamUrl }
+        }
+    }
+
+    private suspend fun scrapePage(address: WebAddress): List<SearchResult> =
+        stationPageScraper.scrape(address.startUrls).map { SearchResult(it, WEB_PAGE_SOURCE_ID) }
+
+    private suspend fun searchDirectories(query: String, limit: Int): List<SearchResult> =
         withContext(Dispatchers.IO) {
             val config = sourceConfigRepository.getConfig()
             val enabledSources = config.sources.filter { it.enabled }

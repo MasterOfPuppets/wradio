@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "audioExtensions": ["mp3", "aac", "aacp", "ogg", "oga", "opus", "flac", "m4a", "wma"],
+  "playlistExtensions": ["m3u", "m3u8", "pls", "xspf", "asx"],
+  "ignoredExtensions": [
+    "css", "js", "mjs", "png", "jpg", "jpeg", "gif", "svg", "webp", "avif", "ico", "bmp",
+    "woff", "woff2", "ttf", "otf", "eot", "pdf", "zip", "rar", "doc", "docx", "xls", "xlsx", "mp4", "webm"
+  ],
+  "streamPorts": [8000, 8001, 8002, 8004, 8008, 8010, 8012, 8020, 8030, 8040, 8080, 8088, 8443, 8800, 8888, 9000, 9010, 9090],
+  "streamPathPatterns": ["/;", "/stream", "/live", "/listen", "/icecast", "/shoutcast", "/autodj", "/radio", ".mp3", ".aac"],
+  "streamHosts": [
+    "streamtheworld.com", "zeno.fm", "radio.co", "radiojar.com", "radioking.com", "radioking.io",
+    "shoutcast.com", "streamguys1.com", "securenetsystems.net", "infomaniak.ch", "radionomy.com",
+    "radiohost.pt", "streamingpt.com", "caster.fm", "listen2myradio.com", "mixlr.com", "stream.laut.fm",
+    "ice.audionow.com", "cdnstream1.com", "streams.radio.co", "live365.com"
+  ],
+  "streamHostKeywords": ["stream", "icecast", "shoutcast", "cast."],
+  "ignoredHosts": [
+    "facebook.com", "fb.com", "twitter.com", "x.com", "instagram.com", "youtube.com", "youtu.be",
+    "tiktok.com", "linkedin.com", "pinterest.com", "whatsapp.com", "telegram.org", "t.me",
+    "google.com", "googleapis.com", "gstatic.com", "googletagmanager.com", "google-analytics.com",
+    "doubleclick.net", "googlesyndication.com", "apple.com", "microsoft.com",
+    "wordpress.org", "wordpress.com", "wp.com", "gravatar.com", "w3.org", "schema.org", "ogp.me",
+    "cloudflare.com", "jsdelivr.net", "unpkg.com", "jquery.com", "bootstrapcdn.com", "fontawesome.com"
+  ],
+  "maxProbes": 30,
+  "maxDepth": 2,
+  "maxPages": 6,
+  "probeConcurrency": 4,
+  "timeoutSeconds": 20
+}
