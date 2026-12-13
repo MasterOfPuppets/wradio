@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import pt.pauloliveira.wradio.R
 import pt.pauloliveira.wradio.domain.repository.PreferencesRepository
+import pt.pauloliveira.wradio.service.SafeMediaSourceFactory
 import javax.inject.Singleton
 
 @Module
@@ -61,8 +62,10 @@ object ServiceModule {
             .setUserAgent(userAgent)
             .setDefaultRequestProperties(mapOf("Icy-MetaData" to "1"))
 
-        val mediaSourceFactory = DefaultMediaSourceFactory(context)
-            .setDataSourceFactory(dataSourceFactory)
+        val mediaSourceFactory = SafeMediaSourceFactory(
+            DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory),
+            dataSourceFactory
+        )
 
         // AudioAttributes USAGE_MEDIA garante que o Android roteia o áudio
         // para o output de media (bt_radio) e não para outros sinks (ex: ByteLink)
