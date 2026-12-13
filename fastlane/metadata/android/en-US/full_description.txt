@@ -1,0 +1,28 @@
+WRadio is a simple, reliable internet radio player. No ads, no accounts, no tracking. Your stations stay on your phone.
+
+<b>Find any station</b>
+• Search tens of thousands of stations by name, genre or country in the open Radio Browser directory.
+• Station missing or with a broken link? Type the address of the radio's website and WRadio looks for the streams on the page itself.
+• Preview a station before saving it to your list.
+
+<b>Your list, your way</b>
+• "My Radios" works as a playlist: next and previous on the mini-player, headset, Bluetooth controls or Android Auto move through your stations.
+• Sort by name or by real listening time. Quick zapping doesn't count, only sessions longer than one minute.
+• Add, edit and delete stations by hand, with a logo from a link or from your gallery.
+• Export your list to a file and import it on another phone. Duplicates are skipped.
+
+<b>Made for daily use</b>
+• Android Auto support, including voice search for your saved stations.
+• Shows artist and song in real time when the station sends them.
+• Plays MP3, AAC, Ogg/Opus and HLS streams.
+• Recovers by itself when a stream stalls, for example after a Bluetooth reconnect.
+• Can pause when a Bluetooth device disconnects.
+• Resumes the last station from media buttons, even after Android closed the app.
+• Adjustable buffer for unstable networks.
+
+<b>Privacy</b>
+• No ads, no analytics, no account.
+• Searches go to the Radio Browser directory; audio comes straight from each station's server.
+• Checking for a new version only happens when you tap the version entry in Settings.
+
+WRadio is free and open source software (MIT license).
