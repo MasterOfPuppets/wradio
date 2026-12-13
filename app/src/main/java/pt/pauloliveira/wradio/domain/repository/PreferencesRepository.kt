@@ -12,6 +12,10 @@ interface PreferencesRepository {
 
     suspend fun setBluetoothAutoPause(enabled: Boolean)
 
+    fun getReportPlayedStations(): Flow<Boolean>
+
+    suspend fun setReportPlayedStations(enabled: Boolean)
+
     suspend fun resetToDefaults()
 
     suspend fun setResetPending(pending: Boolean)

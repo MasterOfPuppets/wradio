@@ -77,6 +77,8 @@
     <string name="settings_buffer_desc">Higher values help on unstable networks. Requires restart.</string>
     <string name="settings_bt_pause">Pause on Bluetooth Disconnect</string>
     <string name="settings_bt_pause_desc">Stop playback when a Bluetooth device disconnects.</string>
+    <string name="settings_report_played">Help Rank Stations</string>
+    <string name="settings_report_played_desc">Tell Radio Browser which of its stations you play, so popular stations rank higher. Off by default.</string>
 
     <string name="dialog_buffer_title">Set Buffer Length</string>
     <plurals name="label_seconds">

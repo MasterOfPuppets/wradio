@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
@@ -73,6 +74,7 @@ fun SettingsScreen(
     val appVersion = BuildConfig.VERSION_NAME
     val bufferSize by viewModel.bufferSize.collectAsState()
     val bluetoothAutoPause by viewModel.bluetoothAutoPause.collectAsState()
+    val reportPlayedStations by viewModel.reportPlayedStations.collectAsState()
     val sourcesRefreshState by viewModel.sourcesRefreshState.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
     val exportImportState by viewModel.exportImportState.collectAsState()
@@ -166,6 +168,17 @@ fun SettingsScreen(
                 subtitle = stringResource(R.string.settings_bt_pause_desc),
                 checked = bluetoothAutoPause,
                 onCheckedChange = { viewModel.saveBluetoothAutoPause(it) }
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+            SettingsToggleItem(
+                icon = Icons.Default.Insights,
+                title = stringResource(R.string.settings_report_played),
+                subtitle = stringResource(R.string.settings_report_played_desc),
+                checked = reportPlayedStations,
+                onCheckedChange = { viewModel.saveReportPlayedStations(it) }
             )
         }
 

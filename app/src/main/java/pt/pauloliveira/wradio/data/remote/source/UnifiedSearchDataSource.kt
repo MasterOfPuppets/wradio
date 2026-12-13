@@ -9,6 +9,7 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import pt.pauloliveira.wradio.data.remote.RadioBrowserServerDiscovery
 import pt.pauloliveira.wradio.data.remote.dto.RadioBrowserInfoDto
 import pt.pauloliveira.wradio.data.remote.scraper.WebAddress
 import pt.pauloliveira.wradio.data.remote.scraper.WebAddressParser
@@ -35,7 +36,8 @@ class UnifiedSearchDataSource @Inject constructor(
     private val okHttpClient: OkHttpClient,
     private val moshi: Moshi,
     private val webAddressParser: WebAddressParser,
-    private val stationPageScraper: StationPageScraper
+    private val stationPageScraper: StationPageScraper,
+    private val serverDiscovery: RadioBrowserServerDiscovery
 ) {
 
     companion object {
@@ -61,7 +63,8 @@ class UnifiedSearchDataSource @Inject constructor(
     private suspend fun searchDirectories(query: String, limit: Int): List<SearchResult> =
         withContext(Dispatchers.IO) {
             val config = sourceConfigRepository.getConfig()
-            val enabledSources = config.sources.filter { it.enabled }
+            val enabledSources = serverDiscovery.withDiscoveredServers(config.sources)
+                .filter { it.enabled }
 
             // Separate primary and fallback sources by parser type
             val primarySources = enabledSources.filter { !it.fallbackOnly }

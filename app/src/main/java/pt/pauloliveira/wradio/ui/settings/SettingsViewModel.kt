@@ -47,6 +47,19 @@ class SettingsViewModel @Inject constructor(
             initialValue = true
         )
 
+    val reportPlayedStations: StateFlow<Boolean> = preferencesRepository.getReportPlayedStations()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
+    fun saveReportPlayedStations(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setReportPlayedStations(enabled)
+        }
+    }
+
     suspend fun saveBufferSize(seconds: Int) {
         preferencesRepository.setBufferSeconds(seconds)
     }
@@ -86,10 +99,6 @@ class SettingsViewModel @Inject constructor(
 
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val updateState: StateFlow<UpdateState> = _updateState
-
-    init {
-        checkForUpdate()
-    }
 
     fun checkForUpdate() {
         viewModelScope.launch {

@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pt.pauloliveira.wradio.data.remote.RadioBrowserClickReporter
 import pt.pauloliveira.wradio.domain.repository.PreferencesRepository
 import pt.pauloliveira.wradio.domain.repository.StationRepository
 import pt.pauloliveira.wradio.service.connection.WRadioPlayerClient
@@ -54,6 +55,8 @@ class RadioService : MediaLibraryService() {
     lateinit var repository: StationRepository
     @Inject
     lateinit var preferencesRepository: PreferencesRepository
+    @Inject
+    lateinit var clickReporter: RadioBrowserClickReporter
 
     private var mediaLibrarySession: MediaLibrarySession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -63,6 +66,10 @@ class RadioService : MediaLibraryService() {
 
     // Cached so the noisy broadcast can pause synchronously, before audio is rerouted to the speaker.
     private lateinit var bluetoothAutoPause: StateFlow<Boolean>
+    private lateinit var reportPlayedStations: StateFlow<Boolean>
+
+    // Pause/resume of the same station must not count as a new click.
+    private var lastReportedUuid: String? = null
 
     // Audio becoming noisy receiver (BT disconnected, headphones unplugged)
     private val noisyReceiver = object : BroadcastReceiver() {
@@ -310,6 +317,8 @@ class RadioService : MediaLibraryService() {
         player.addListener(playerListener)
         bluetoothAutoPause = preferencesRepository.getBluetoothAutoPause()
             .stateIn(serviceScope, SharingStarted.Eagerly, DEFAULT_BLUETOOTH_AUTO_PAUSE)
+        reportPlayedStations = preferencesRepository.getReportPlayedStations()
+            .stateIn(serviceScope, SharingStarted.Eagerly, false)
         registerBluetoothReceiver()
     }
 
@@ -349,7 +358,20 @@ class RadioService : MediaLibraryService() {
         }
         sessionStartTime = System.currentTimeMillis()
         currentPlayingUuid = mediaItem?.mediaMetadata?.extras?.getString(WRadioPlayerClient.EXTRA_STATION_UUID)
+        currentPlayingUuid?.let { reportClickIfAllowed(it) }
     }
+
+    private fun reportClickIfAllowed(uuid: String) {
+        if (!reportPlayedStations.value || uuid == lastReportedUuid) return
+        lastReportedUuid = uuid
+        serviceScope.launch {
+            if (isRadioBrowserStation(uuid)) clickReporter.reportClick(uuid)
+        }
+    }
+
+    // Manually added and scraped stations have local UUIDs unknown to Radio Browser.
+    private suspend fun isRadioBrowserStation(uuid: String): Boolean =
+        repository.getStation(uuid)?.isManuallyAdded == false
 
     private fun endSession() {
         if (sessionStartTime == 0L || currentPlayingUuid == null) return
