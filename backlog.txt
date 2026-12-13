@@ -32,6 +32,7 @@
 
 ## Pending / Ideas
 
+- [ ] NEXT: HTML page stream scraper — given a radio's website URL (for stations missing or broken in the directories), extract one or more stream URLs from the page (e.g. behind "Listen Now" / "Ouvir agora" buttons)
 - [ ] Sleep timer — stop playback after X minutes
 - [ ] Home screen widget — mini-player on Android launcher
 - [ ] Now playing metadata history — show last N tracks in future fullscreen player (TBD if worth it)
