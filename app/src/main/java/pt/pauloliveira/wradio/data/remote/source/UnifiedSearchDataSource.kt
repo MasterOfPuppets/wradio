@@ -158,7 +158,8 @@ class UnifiedSearchDataSource @Inject constructor(
             codec = this.codec,
             bitrate = this.bitrate,
             clickCount = this.clickCount,
-            votes = this.votes
+            votes = this.votes,
+            isHls = this.hls == 1
         )
     }
 }

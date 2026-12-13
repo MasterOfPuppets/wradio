@@ -15,5 +15,6 @@ data class Station(
     val lastPlayed: Long? = null,
     val totalPlayTime: Long = 0,
     val isManuallyAdded: Boolean = false,
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    val isHls: Boolean = false
 )

@@ -364,7 +364,7 @@ fun StationDetailSheet(
                 )
                 InfoColumn(
                     label = stringResource(R.string.lbl_codec),
-                    value = station.codec ?: "-"
+                    value = codecLabel(station)
                 )
                 InfoColumn(
                     label = stringResource(R.string.lbl_votes),
@@ -453,6 +453,12 @@ fun StationDetailSheet(
             }
         }
     }
+}
+
+/** Radio Browser reports "UNKNOWN" for HLS streams, whose codec its checker cannot read. */
+private fun codecLabel(station: Station): String {
+    val codec = station.codec?.takeUnless { it.isBlank() || it.equals("UNKNOWN", ignoreCase = true) }
+    return codec ?: if (station.isHls) "HLS" else "-"
 }
 
 @Composable

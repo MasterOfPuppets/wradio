@@ -307,6 +307,7 @@ class RadioService : MediaLibraryService() {
         return MediaItem.Builder()
             .setMediaId(station.uuid)
             .setUri(cleanUrl)
+            .setMimeType(WRadioPlayerClient.hlsMimeTypeOrNull(station))
             .setMediaMetadata(metadataBuilder.build())
             .build()
     }

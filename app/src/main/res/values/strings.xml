@@ -27,7 +27,7 @@
     <string name="status_saved">Saved</string>
 
     <!-- Home Screen -->
-    <string name="home_title">My Radio</string>
+    <string name="home_title">My Radios</string>
     <string name="home_empty_title">No stations found</string>
     <string name="home_empty_message">Get new web radios in the \"Explore\" section\nor insert your own in the \"Manage\" section.</string>
     <string name="home_empty_action_explore">Explore and import stations</string>

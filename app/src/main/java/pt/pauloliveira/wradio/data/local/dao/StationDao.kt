@@ -36,7 +36,8 @@ interface StationDao {
             streamUrl = :streamUrl, 
             logoBlob = :logoBlob, 
             countryCode = :countryCode, 
-            tags = :tags 
+            tags = :tags,
+            isHls = CASE WHEN streamUrl = :streamUrl THEN isHls ELSE 0 END
         WHERE uuid = :uuid
     """)
     suspend fun updateStation(
@@ -51,6 +52,9 @@ interface StationDao {
     // UPDATE STATS: só campos de estatísticas
     @Query("UPDATE stations SET lastPlayed = :lastPlayed, totalPlayTime = :totalPlayTime WHERE uuid = :uuid")
     suspend fun updateStats(uuid: String, lastPlayed: Long?, totalPlayTime: Long)
+
+    @Query("UPDATE stations SET isHls = 1 WHERE uuid = :uuid")
+    suspend fun markAsHls(uuid: String)
 
     // DELETE por UUID
     @Query("DELETE FROM stations WHERE uuid = :uuid")

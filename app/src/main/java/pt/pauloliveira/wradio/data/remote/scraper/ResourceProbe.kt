@@ -21,7 +21,8 @@ sealed interface ProbeResult {
         val url: HttpUrl,
         val icyName: String?,
         val codec: String?,
-        val bitrate: Int
+        val bitrate: Int,
+        val isHls: Boolean = false
     ) : ProbeResult
 
     class Page(val url: HttpUrl, val body: ByteArray, val charset: String?) : ProbeResult
@@ -95,10 +96,9 @@ class ResourceProbe @Inject constructor(
     private fun hasIcyHeaders(response: Response): Boolean =
         response.headers.names().any { it.lowercase().startsWith("icy-") }
 
-    /** HLS playlists are skipped: the player has no HLS support. */
     private fun playlistOrUnsupported(url: HttpUrl, body: ResponseBody): ProbeResult {
         val text = body.readText(MAX_TEXT_BYTES)
-        if (text.contains(HLS_MARKER)) return ProbeResult.Unsupported
+        if (text.contains(HLS_MARKER)) return ProbeResult.Stream(url, icyName = null, codec = null, bitrate = 0, isHls = true)
         return ProbeResult.Text(url, text)
     }
 

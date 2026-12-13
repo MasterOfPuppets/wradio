@@ -142,12 +142,15 @@ class StationPageScraperImplTest {
     }
 
     @Test
-    fun `skips hls playlists`() = runTest {
+    fun `returns hls playlists as hls stations`() = runTest {
         routes["/"] = html("""<a href="/hls.m3u8">x</a>""")
         routes["/hls.m3u8"] = MockResponse()
             .setHeader("Content-Type", "application/vnd.apple.mpegurl")
             .setBody("#EXTM3U\n#EXT-X-TARGETDURATION:10\n${url("/seg1.ts")}\n")
 
-        assertTrue(scraper.scrape(listOf(url("/"))).isEmpty())
+        val stations = scraper.scrape(listOf(url("/")))
+
+        assertEquals(listOf(url("/hls.m3u8")), stations.map { it.streamUrl })
+        assertTrue(stations.single().isHls)
     }
 }

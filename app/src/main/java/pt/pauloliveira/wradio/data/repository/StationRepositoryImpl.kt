@@ -99,6 +99,10 @@ class StationRepositoryImpl @Inject constructor(
         dao.updateStats(uuid, lastPlayed, totalPlayTime)
     }
 
+    override suspend fun markAsHls(uuid: String) {
+        dao.markAsHls(uuid)
+    }
+
     override suspend fun deleteStation(uuid: String) {
         dao.deleteStation(uuid)
     }

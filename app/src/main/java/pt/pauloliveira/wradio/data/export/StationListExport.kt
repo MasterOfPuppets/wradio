@@ -18,7 +18,8 @@ data class StationExportItem(
     val tags: List<String>,
     val lastPlayed: Long?,
     val totalPlayTime: Long,
-    val isManuallyAdded: Boolean
+    val isManuallyAdded: Boolean,
+    val isHls: Boolean = false
 ) {
     fun toDomain(): Station {
         return Station(
@@ -30,7 +31,8 @@ data class StationExportItem(
             tags = tags,
             lastPlayed = lastPlayed,
             totalPlayTime = totalPlayTime,
-            isManuallyAdded = isManuallyAdded
+            isManuallyAdded = isManuallyAdded,
+            isHls = isHls
         )
     }
 
@@ -45,7 +47,8 @@ data class StationExportItem(
                 tags = station.tags,
                 lastPlayed = station.lastPlayed,
                 totalPlayTime = station.totalPlayTime,
-                isManuallyAdded = station.isManuallyAdded
+                isManuallyAdded = station.isManuallyAdded,
+                isHls = station.isHls
             )
         }
     }

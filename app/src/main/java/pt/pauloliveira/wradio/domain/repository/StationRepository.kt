@@ -22,6 +22,8 @@ interface StationRepository {
     /** Actualiza estatísticas de reprodução. */
     suspend fun updateStats(uuid: String, lastPlayed: Long?, totalPlayTime: Long)
 
+    suspend fun markAsHls(uuid: String)
+
     /** Apaga estação por UUID. */
     suspend fun deleteStation(uuid: String)
 

@@ -36,5 +36,8 @@ data class RadioBrowserInfoDto(
     val clickCount: Int = 0,
 
     @Json(name = "votes")
-    val votes: Int = 0
+    val votes: Int = 0,
+
+    @Json(name = "hls")
+    val hls: Int = 0
 )

@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.concurrent.futures.await
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pt.pauloliveira.wradio.domain.model.Station
+import pt.pauloliveira.wradio.domain.repository.StationRepository
 import pt.pauloliveira.wradio.service.RadioService
 import pt.pauloliveira.wradio.service.diagnostics.PlaybackDiagnosticsLogger
 import javax.inject.Inject
@@ -33,12 +35,17 @@ import androidx.core.net.toUri
 
 @Singleton
 class WRadioPlayerClient @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val repository: StationRepository
 ) {
 
     companion object {
         const val EXTRA_STATION_UUID = "pt.pauloliveira.wradio.STATION_UUID"
         const val EXTRA_PREVIEW = "pt.pauloliveira.wradio.PREVIEW"
+
+        /** Forces the HLS source for stations flagged as HLS whose URL has no .m3u8 extension. */
+        fun hlsMimeTypeOrNull(station: Station): String? =
+            if (station.isHls) MimeTypes.APPLICATION_M3U8 else null
 
         /**
          * How long the player may stay in STATE_BUFFERING before the watchdog forces a retry.
@@ -58,6 +65,9 @@ class WRadioPlayerClient @Inject constructor(
     private var controller: MediaController? = null
 
     private var currentPlaylist: List<Station> = emptyList()
+
+    /** UUID of the station being retried as HLS; persisted as HLS once it reaches STATE_READY. */
+    private var hlsRetryUuid: String? = null
 
     /**
      * Coroutine scope for the buffering watchdog.
@@ -88,6 +98,7 @@ class WRadioPlayerClient @Inject constructor(
             _playerState.update { it.copy(isBuffering = isBuffering) }
 
             if (isBuffering) startBufferingWatchdog() else cancelBufferingWatchdog()
+            if (playbackState == Player.STATE_READY) persistHlsRetry()
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -101,6 +112,7 @@ class WRadioPlayerClient @Inject constructor(
                 )
             )
             cancelBufferingWatchdog()
+            if (retryAsHls(error)) return
             val friendlyMessage = getUserFriendlyErrorMessage(error)
             _playerState.update {
                 it.copy(
@@ -146,6 +158,48 @@ class WRadioPlayerClient @Inject constructor(
             }
 
             _playerState.update { it.copy(metadata = textToShow) }
+        }
+    }
+
+    // ─── HLS fallback ──────────────────────────────────────────────────────────
+
+    /**
+     * Stations saved before HLS support (or HLS URLs without .m3u8) are played as progressive
+     * streams and fail with an unrecognized container. Retry them once as HLS; the retried
+     * station has isHls = true, so a second failure falls through to the normal error.
+     */
+    private fun retryAsHls(error: PlaybackException): Boolean {
+        val ctrl = controller ?: return false
+        val station = _playerState.value.station ?: return false
+        if (station.isHls || !isUnrecognizedContainer(error)) return false
+
+        diagnostics.log(event = "client.hls_retry", details = mapOf("uuid" to station.uuid))
+        val hlsStation = station.copy(isHls = true)
+        currentPlaylist = currentPlaylist.map { if (it.uuid == station.uuid) hlsStation else it }
+        hlsRetryUuid = station.uuid
+        _playerState.update { it.copy(station = hlsStation, isBuffering = true, errorMsg = null) }
+
+        val isPreview = ctrl.currentMediaItem?.mediaMetadata?.extras?.getBoolean(EXTRA_PREVIEW) ?: false
+        ctrl.replaceMediaItem(ctrl.currentMediaItemIndex, createMediaItem(hlsStation, isPreview))
+        ctrl.prepare()
+        ctrl.play()
+        return true
+    }
+
+    private fun isUnrecognizedContainer(error: PlaybackException): Boolean =
+        error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
+            error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED
+
+    private fun persistHlsRetry() {
+        val uuid = hlsRetryUuid ?: return
+        hlsRetryUuid = null
+        if (_playerState.value.station?.uuid != uuid) return
+        clientScope.launch {
+            try {
+                repository.markAsHls(uuid)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to persist HLS flag for $uuid", e)
+            }
         }
     }
 
@@ -357,6 +411,7 @@ class WRadioPlayerClient @Inject constructor(
         return MediaItem.Builder()
             .setMediaId(station.uuid)
             .setUri(cleanUrl)
+            .setMimeType(hlsMimeTypeOrNull(station))
             .setRequestMetadata(
                 MediaItem.RequestMetadata.Builder()
                     .setMediaUri(cleanUrl.toUri())

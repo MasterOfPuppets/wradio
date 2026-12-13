@@ -20,7 +20,8 @@ class ScrapedStationMapper @Inject constructor() {
             homepage = homepage?.toString(),
             codec = stream.codec,
             bitrate = stream.bitrate,
-            isManuallyAdded = true
+            isManuallyAdded = true,
+            isHls = stream.isHls
         )
     }
 

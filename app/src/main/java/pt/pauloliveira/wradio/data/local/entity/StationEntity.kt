@@ -1,5 +1,6 @@
 package pt.pauloliveira.wradio.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import pt.pauloliveira.wradio.domain.model.Station
@@ -14,7 +15,8 @@ data class StationEntity(
     val tags: String,
     val lastPlayed: Long?,
     val totalPlayTime: Long,
-    val isManuallyAdded: Boolean
+    val isManuallyAdded: Boolean,
+    @ColumnInfo(defaultValue = "0") val isHls: Boolean = false
 ) {
     fun toDomain(): Station {
         return Station(
@@ -32,7 +34,8 @@ data class StationEntity(
             codec = null,
             bitrate = 0,
             clickCount = 0,
-            votes = 0
+            votes = 0,
+            isHls = isHls
         )
     }
 }
@@ -47,6 +50,7 @@ fun Station.toEntity(): StationEntity {
         tags = tags.joinToString(","),
         lastPlayed = lastPlayed,
         totalPlayTime = totalPlayTime,
-        isManuallyAdded = isManuallyAdded
+        isManuallyAdded = isManuallyAdded,
+        isHls = isHls
     )
 }
