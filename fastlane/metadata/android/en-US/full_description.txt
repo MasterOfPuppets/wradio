@@ -26,4 +26,4 @@ WRadio is a simple, reliable internet radio player. No ads, no accounts, no trac
 • Optional "Help Rank Stations" setting, off by default: when you turn it on, WRadio tells Radio Browser which of its stations you play, so popular stations rank higher.
 • Checking for a new version only happens when you tap the version entry in Settings.
 
-WRadio is free and open source software (MIT license).
+WRadio is free and open source software (Apache License 2.0).
