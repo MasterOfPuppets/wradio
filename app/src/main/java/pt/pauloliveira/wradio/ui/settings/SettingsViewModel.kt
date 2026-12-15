@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import pt.pauloliveira.wradio.data.export.ImportResult
 import pt.pauloliveira.wradio.data.export.StationExportManager
 import pt.pauloliveira.wradio.data.remote.AppUpdate
+import pt.pauloliveira.wradio.BuildConfig
 import pt.pauloliveira.wradio.data.remote.UpdateChecker
 import pt.pauloliveira.wradio.domain.repository.PreferencesRepository
 import pt.pauloliveira.wradio.domain.repository.SourceConfigRepository
@@ -101,6 +102,7 @@ class SettingsViewModel @Inject constructor(
     val updateState: StateFlow<UpdateState> = _updateState
 
     fun checkForUpdate() {
+        if (!BuildConfig.UPDATE_CHECK_ENABLED) return
         viewModelScope.launch {
             _updateState.value = UpdateState.Checking
             val update = updateChecker.checkForUpdate()

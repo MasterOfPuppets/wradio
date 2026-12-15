@@ -226,11 +226,11 @@ fun SettingsScreen(
             }
             SettingsItem(
                 icon = Icons.Default.Description,
-                title = stringResource(R.string.settings_terms),
+                title = stringResource(R.string.settings_license),
                 subtitle = null,
                 onClick = {
                     try {
-                        val intent = Intent(Intent.ACTION_VIEW, "https://github.com/".toUri())
+                        val intent = Intent(Intent.ACTION_VIEW, "https://github.com/MasterOfPuppets/wradio/blob/main/LICENSE".toUri())
                         context.startActivity(intent)
                     } catch (e: Exception) {
                         // Ignore

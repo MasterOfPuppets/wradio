@@ -6,7 +6,7 @@ WRadio is a simple, reliable internet radio player. No ads, no accounts, no trac
 • Preview a station before saving it to your list.
 
 <b>Your list, your way</b>
-• "My Radios" works as a playlist: next and previous on the mini-player, headset, Bluetooth controls or Android Auto move through your stations.
+• "My Radios" works as a playlist: next and previous on headset or Bluetooth controls and Android Auto move through your stations.
 • Sort by name or by real listening time. Quick zapping doesn't count, only sessions longer than one minute.
 • Add, edit and delete stations by hand, with a logo from a link or from your gallery.
 • Export your list to a file and import it on another phone. Duplicates are skipped.

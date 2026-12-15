@@ -1,0 +1,4 @@
+• Store builds no longer check GitHub for updates
+• Network request bodies are no longer logged in release builds
+• Settings: "Terms and Conditions" replaced by a License link (Apache 2.0)
+• Corrected help and description texts

@@ -14,10 +14,14 @@ android {
         applicationId = "pt.pauloliveira.wradio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.9"
+        versionCode = 10
+        versionName = "1.9.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // F-Droid builds pass -PupdateCheck=false: updates come from the store, not GitHub.
+        val updateCheckEnabled = (project.findProperty("updateCheck") as String?)?.toBoolean() ?: true
+        buildConfigField("boolean", "UPDATE_CHECK_ENABLED", updateCheckEnabled.toString())
     }
 
     buildTypes {

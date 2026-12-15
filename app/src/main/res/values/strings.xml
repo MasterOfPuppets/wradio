@@ -58,7 +58,7 @@
     <!-- Settings Screen -->
     <string name="settings_group_about">About</string>
     <string name="settings_version">Version</string>
-    <string name="settings_terms">Terms and Conditions</string>
+    <string name="settings_license">License</string>
     <string name="settings_group_sources">Radio Sources</string>
     <string name="settings_update_sources">Update Sources</string>
     <string name="settings_sources_desc">Check for new radio directories.</string>
@@ -131,7 +131,7 @@
     <string name="cd_help">Help</string>
     <string name="help_title">How this screen works</string>
     <string name="help_my_radios_play_title">Play a station</string>
-    <string name="help_my_radios_play_body">Tap a station to play it. The list works as a playlist: next and previous on the mini-player, headset, motorbike controls or Android Auto move through it.</string>
+    <string name="help_my_radios_play_body">Tap a station to play it. The list works as a playlist: next and previous on headset or Bluetooth controls and Android Auto move through it.</string>
     <string name="help_my_radios_sort_title">Sort</string>
     <string name="help_my_radios_sort_body">Sort by name or by total listening time, in ascending or descending order. Only sessions longer than one minute count as listening time.</string>
     <string name="help_my_radios_auto_title">Android Auto</string>
