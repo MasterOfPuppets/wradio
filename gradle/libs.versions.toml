@@ -1,8 +1,8 @@
 [versions]
 # --- Plugins & Build ---
-agp = "8.13.2"
-kotlin = "2.0.21"
-ksp = "2.0.21-1.0.28"
+agp = "9.5.3"
+kotlin = "2.4.21"
+ksp = "2.3.15"
 
 # --- Android Core ---
 coreKtx = "1.15.0"
@@ -16,8 +16,8 @@ composeBom = "2024.10.01"
 navigationCompose = "2.8.3"
 
 # --- Architecture ---
-hilt = "2.51.1"
-room = "2.6.1"
+hilt = "2.61"
+room = "2.8.5"
 
 # --- Network (API) ---
 retrofit = "2.11.0"
@@ -94,7 +94,6 @@ androidx-room-testing = { group = "androidx.room", name = "room-testing", versio
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
