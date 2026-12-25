@@ -10,7 +10,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.domain.repository.StationRepository
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -25,6 +27,11 @@ class StationExportManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: StationRepository
 ) {
+    private companion object {
+        // The default mode does not truncate on every provider, leaving old content after the new JSON.
+        const val TRUNCATE_MODE = "wt"
+    }
+
     private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
     private val adapter = moshi.adapter(StationListExport::class.java).indent("  ")
 
@@ -43,9 +50,9 @@ class StationExportManager @Inject constructor(
             stations = stations.map { StationExportItem.fromDomain(it) }
         )
         val json = adapter.toJson(export)
-        context.contentResolver.openOutputStream(uri)?.use { stream ->
-            stream.write(json.toByteArray(Charsets.UTF_8))
-        }
+        val output = context.contentResolver.openOutputStream(uri, TRUNCATE_MODE)
+            ?: throw IOException("Cannot write to file")
+        output.use { it.write(json.toByteArray(Charsets.UTF_8)) }
         stations.size
     }
 
@@ -57,21 +64,19 @@ class StationExportManager @Inject constructor(
         val export = adapter.fromJson(json)
             ?: throw IllegalStateException("Invalid file format")
 
-        val existingStations = repository.getAllStations().first()
-        val existingUrls = existingStations.map { it.streamUrl.lowercase() }.toSet()
+        val newStations = selectNewStations(export.stations, repository.getAllStations().first())
+        newStations.forEach { repository.importStation(it.toDomain()) }
 
-        var added = 0
-        var skipped = 0
+        ImportResult(added = newStations.size, skipped = export.stations.size - newStations.size)
+    }
 
-        for (item in export.stations) {
-            if (item.streamUrl.lowercase() in existingUrls) {
-                skipped++
-            } else {
-                repository.importStation(item.toDomain())
-                added++
-            }
-        }
-
-        ImportResult(added = added, skipped = skipped)
+    /** Leaves out stations whose UUID or stream is already saved or appears earlier in the same list. */
+    private fun selectNewStations(items: List<StationExportItem>, saved: List<Station>): List<StationExportItem> {
+        val savedUuids = saved.map { it.uuid }.toSet()
+        val savedUrls = saved.map { it.streamUrl.lowercase() }.toSet()
+        return items
+            .filterNot { it.uuid in savedUuids || it.streamUrl.lowercase() in savedUrls }
+            .distinctBy { it.uuid }
+            .distinctBy { it.streamUrl.lowercase() }
     }
 }
