@@ -13,12 +13,14 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,7 +63,7 @@ class WRadioPlayerClient @Inject constructor(
     val playerState: StateFlow<PlayerState> = _playerState.asStateFlow()
     private val diagnostics = PlaybackDiagnosticsLogger(context)
 
-    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var connection: Deferred<MediaController>? = null
     private var controller: MediaController? = null
 
     private var currentPlaylist: List<Station> = emptyList()
@@ -135,39 +137,12 @@ class WRadioPlayerClient @Inject constructor(
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             super.onMediaItemTransition(mediaItem, reason)
-
-            if (mediaItem != null) {
-                val uuid = mediaItem.mediaMetadata.extras?.getString(EXTRA_STATION_UUID)
-                val newStation = currentPlaylist.find { it.uuid == uuid }
-
-                if (newStation != null) {
-                    _playerState.update {
-                        it.copy(
-                            station = newStation,
-                            metadata = null,
-                            errorMsg = null
-                        )
-                    }
-                }
-            }
+            showStationOf(mediaItem)
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             super.onMediaMetadataChanged(mediaMetadata)
-
-            val title = mediaMetadata.title?.toString()
-            val artist = mediaMetadata.artist?.toString()
-            val displayTitle = mediaMetadata.displayTitle?.toString()
-            val currentStationName = _playerState.value.station?.name
-            val validTitle = if (title != null && title != currentStationName) title else null
-            val textToShow = when {
-                !validTitle.isNullOrBlank() -> validTitle
-                !artist.isNullOrBlank() -> artist
-                !displayTitle.isNullOrBlank() -> displayTitle
-                else -> null
-            }
-
-            _playerState.update { it.copy(metadata = textToShow) }
+            _playerState.update { it.copy(metadata = metadataText(mediaMetadata, it.station?.name)) }
         }
     }
 
@@ -181,7 +156,8 @@ class WRadioPlayerClient @Inject constructor(
     private fun retryAsHls(error: PlaybackException): Boolean {
         val ctrl = controller ?: return false
         val station = _playerState.value.station ?: return false
-        if (station.isHls || !isUnrecognizedContainer(error)) return false
+        val alreadyTriedAsHls = station.isHls || station.uuid == hlsRetryUuid
+        if (alreadyTriedAsHls || !isUnrecognizedContainer(error)) return false
 
         diagnostics.log(event = "client.hls_retry", details = mapOf("uuid" to station.uuid))
         val hlsStation = station.copy(isHls = true)
@@ -269,7 +245,7 @@ class WRadioPlayerClient @Inject constructor(
         diagnostics.log(event = "client.controller.clear_stale")
         controller?.removeListener(playerListener)
         controller = null
-        controllerFuture = null
+        connection = null
         _playerState.update { it.copy(isBuffering = false) }
     }
 
@@ -301,46 +277,86 @@ class WRadioPlayerClient @Inject constructor(
     // ─── Controller management ─────────────────────────────────────────────────
 
     private suspend fun getController(): MediaController {
-        // Check if cached controller is still connected before reusing it.
-        // A stale controller (service was destroyed and recreated after BT disconnect)
-        // silently drops all commands, causing permanent buffering.
-        controller?.let {
-            if (it.isConnected) return it
-            Log.w(TAG, "Cached MediaController is disconnected — reconnecting")
-            diagnostics.log(event = "client.controller.cached_disconnected")
-            clearStaleController()
-        }
+        discardDisconnectedController()
+        return controller ?: pendingConnection().await()
+    }
 
-        val currentFuture = controllerFuture
-        if (currentFuture != null) {
-            diagnostics.log(event = "client.controller.await_existing_future")
-            val ctrl = currentFuture.await()
-            if (controller == null) {
-                controller = ctrl
-                ctrl.addListener(playerListener)
-            }
-            return ctrl
-        }
+    // A stale controller (service was destroyed and recreated after BT disconnect)
+    // silently drops all commands, causing permanent buffering.
+    private fun discardDisconnectedController() {
+        val cached = controller ?: return
+        if (cached.isConnected) return
+        Log.w(TAG, "Cached MediaController is disconnected — reconnecting")
+        diagnostics.log(event = "client.controller.cached_disconnected")
+        clearStaleController()
+    }
 
-        val sessionToken = SessionToken(
-            context,
-            ComponentName(context, RadioService::class.java)
-        )
-        val newFuture = MediaController.Builder(context, sessionToken).buildAsync()
-        controllerFuture = newFuture
+    // A failed connection counts as cancelled, so the next command tries again instead of reusing it.
+    private fun pendingConnection(): Deferred<MediaController> =
+        connection?.takeUnless { it.isCancelled }
+            ?: connectToService().also { connection = it }
+
+    // Runs in clientScope so a caller that goes away does not cancel the connection for the others.
+    private fun connectToService(): Deferred<MediaController> = clientScope.async {
         diagnostics.log(event = "client.controller.build_async")
+        val sessionToken = SessionToken(context, ComponentName(context, RadioService::class.java))
+        MediaController.Builder(context, sessionToken).buildAsync().await().also { attachController(it) }
+    }
 
-        val ctrl = newFuture.await()
+    /** Starts following [ctrl], which may already be playing (e.g. started from Android Auto). */
+    internal fun attachController(ctrl: MediaController) {
         controller = ctrl
         ctrl.addListener(playerListener)
         diagnostics.log(
             event = "client.controller.connected",
             details = mapOf("logPath" to diagnostics.getAbsolutePath())
         )
-        return ctrl
+        _playerState.update { it.copy(isPlaying = ctrl.isPlaying) }
+        playerListener.onPlaybackStateChanged(ctrl.playbackState)
+        showStationOf(ctrl.currentMediaItem)
+    }
+
+    // ─── Current station ───────────────────────────────────────────────────────
+
+    /** Playback started outside the app (Android Auto, media buttons) is not in [currentPlaylist]. */
+    private fun showStationOf(mediaItem: MediaItem?) {
+        val uuid = stationUuidOf(mediaItem) ?: return
+        val station = currentPlaylist.find { it.uuid == uuid }
+        if (station != null) showStation(station) else clientScope.launch { showSavedStation(uuid) }
+    }
+
+    private suspend fun showSavedStation(uuid: String) {
+        val station = repository.getStation(uuid) ?: return
+        val isStillCurrent = stationUuidOf(controller?.currentMediaItem) == uuid
+        if (isStillCurrent) showStation(station)
+    }
+
+    private fun showStation(station: Station) {
+        val metadata = controller?.mediaMetadata?.let { metadataText(it, station.name) }
+        _playerState.update { it.copy(station = station, metadata = metadata, errorMsg = null) }
+    }
+
+    private fun stationUuidOf(mediaItem: MediaItem?): String? =
+        mediaItem?.mediaMetadata?.extras?.getString(EXTRA_STATION_UUID)
+
+    private fun metadataText(mediaMetadata: MediaMetadata, stationName: String?): String? {
+        val title = mediaMetadata.title?.toString()?.takeIf { it != stationName }
+        return listOf(title, mediaMetadata.artist?.toString(), mediaMetadata.displayTitle?.toString())
+            .firstOrNull { !it.isNullOrBlank() }
     }
 
     // ─── Public API ────────────────────────────────────────────────────────────
+
+    /** Connects to the player so playback started outside the app is shown. Failing is not fatal. */
+    suspend fun connect() {
+        try {
+            getController()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not connect to the player", e)
+        }
+    }
 
     suspend fun play(stations: List<Station>, startIndex: Int = 0, preview: Boolean = false) {
         diagnostics.log(

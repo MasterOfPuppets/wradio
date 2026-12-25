@@ -5,9 +5,12 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -16,6 +19,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -25,6 +29,8 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -57,7 +63,7 @@ class WRadioPlayerClientTest {
 
         client = WRadioPlayerClient(context, repository)
         client.clientScope = CoroutineScope(UnconfinedTestDispatcher())
-        connectController()
+        client.attachController(controller)
     }
 
     @After
@@ -140,6 +146,57 @@ class WRadioPlayerClientTest {
         verifyNotRestarted()
     }
 
+    @Test
+    fun `playback started outside the app is shown when connecting`() = runTest {
+        coEvery { repository.getStation(station.uuid) } returns station
+        every { controller.currentMediaItem } returns mediaItemOf(station)
+        every { controller.isPlaying } returns true
+
+        client.attachController(controller)
+
+        assertEquals(station, client.playerState.value.station)
+        assertTrue(client.playerState.value.isPlaying)
+    }
+
+    @Test
+    fun `station changed outside the app replaces the one shown`() = runTest {
+        val other = station.copy(uuid = "uuid-2", name = "Other")
+        coEvery { repository.getStation(other.uuid) } returns other
+        client.play(station)
+
+        every { controller.currentMediaItem } returns mediaItemOf(other)
+        client.playerListener.onMediaItemTransition(mediaItemOf(other), Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+
+        assertEquals(other, client.playerState.value.station)
+    }
+
+    @Test
+    fun `slow station lookup does not replace a station played meanwhile`() = runTest {
+        val external = station.copy(uuid = "uuid-2", name = "External")
+        val lookup = CompletableDeferred<Station?>()
+        coEvery { repository.getStation(external.uuid) } coAnswers { lookup.await() }
+        client.playerListener.onMediaItemTransition(mediaItemOf(external), Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+
+        client.play(station)
+        every { controller.currentMediaItem } returns mediaItemOf(station)
+        lookup.complete(external)
+
+        assertEquals(station, client.playerState.value.station)
+    }
+
+    @Test
+    fun `HLS is tried only once for a station played outside the app`() = runTest {
+        coEvery { repository.getStation(station.uuid) } returns station
+        every { controller.currentMediaItem } returns mediaItemOf(station)
+        client.attachController(controller)
+
+        client.playerListener.onPlayerError(unrecognizedContainer)
+        client.playerListener.onMediaItemTransition(mediaItemOf(station), Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
+        client.playerListener.onPlayerError(unrecognizedContainer)
+
+        verify(exactly = 1) { controller.replaceMediaItem(any(), any()) }
+    }
+
     private fun TestScope.givenStalledStream(playWhenReady: Boolean) {
         client.clientScope = CoroutineScope(StandardTestDispatcher(testScheduler))
         every { controller.currentMediaItem } returns mockk()
@@ -166,13 +223,13 @@ class WRadioPlayerClientTest {
         mockkConstructor(Bundle::class)
         every { anyConstructed<Bundle>().putString(any(), any()) } returns Unit
         every { anyConstructed<Bundle>().putBoolean(any(), any()) } returns Unit
+        every { anyConstructed<Bundle>().getBoolean(any()) } returns false
     }
 
-    // The real controller needs a bound service, so a connected one is put in place directly.
-    private fun connectController() {
-        WRadioPlayerClient::class.java.getDeclaredField("controller").apply {
-            isAccessible = true
-            set(client, controller)
-        }
+    private fun mediaItemOf(station: Station): MediaItem {
+        val extras: Bundle = mockk(relaxed = true)
+        every { extras.getString(WRadioPlayerClient.EXTRA_STATION_UUID) } returns station.uuid
+        val metadata = MediaMetadata.Builder().setTitle(station.name).setExtras(extras).build()
+        return MediaItem.Builder().setMediaMetadata(metadata).build()
     }
 }

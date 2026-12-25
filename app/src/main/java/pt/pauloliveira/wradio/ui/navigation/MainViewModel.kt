@@ -34,7 +34,12 @@ class MainViewModel @Inject constructor(
     val showBackupDialog: StateFlow<Boolean> = _showBackupDialog.asStateFlow()
 
     init {
+        connectToPlayer()
         checkForRestoredBackup()
+    }
+
+    private fun connectToPlayer() {
+        viewModelScope.launch { playerClient.connect() }
     }
 
     private fun checkForRestoredBackup() {
