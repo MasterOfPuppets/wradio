@@ -11,5 +11,10 @@ data class Source(
     val baseUrl: String,
     val enabled: Boolean,
     val fallbackOnly: Boolean = false
-)
+) {
+    companion object {
+        const val PARSER_RADIO_BROWSER = "radio-browser"
+        const val PARSER_SHOUTCAST = "shoutcast"
+    }
+}
 

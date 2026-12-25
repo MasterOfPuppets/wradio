@@ -21,7 +21,7 @@ data class StationEntity(
     fun toDomain(): Station {
         return Station(
             uuid = uuid,
-            name = this.name.trim().take(80),
+            name = this.name.trim().take(Station.MAX_NAME_LENGTH),
             streamUrl = streamUrl,
             logoBlob = logoBlob,
             faviconUrl = null,

@@ -30,7 +30,7 @@ class RadioBrowserServerDiscovery @Inject constructor() {
         val baseUrls = discoverBaseUrls()
         if (baseUrls.isEmpty()) return sources
 
-        val otherSources = sources.filterNot { it.parser == RADIO_BROWSER_PARSER }
+        val otherSources = sources.filterNot { it.parser == Source.PARSER_RADIO_BROWSER }
         return baseUrls.mapIndexed { index, baseUrl -> template.toServer(baseUrl, index) } + otherSources
     }
 
@@ -64,10 +64,10 @@ class RadioBrowserServerDiscovery @Inject constructor() {
         hostName.endsWith(HOST_SUFFIX) && hostName != DISCOVERY_HOST
 
     private fun isEnabledRadioBrowser(source: Source): Boolean =
-        source.enabled && source.parser == RADIO_BROWSER_PARSER
+        source.enabled && source.parser == Source.PARSER_RADIO_BROWSER
 
     private fun Source.toServer(baseUrl: String, index: Int): Source = copy(
-        id = "$RADIO_BROWSER_PARSER-${baseUrl.removePrefix("https://").substringBefore('.')}",
+        id = "${Source.PARSER_RADIO_BROWSER}-${baseUrl.removePrefix("https://").substringBefore('.')}",
         baseUrl = baseUrl,
         fallbackOnly = index > 0
     )
@@ -76,6 +76,5 @@ class RadioBrowserServerDiscovery @Inject constructor() {
         const val TAG = "RadioBrowserDiscovery"
         const val DISCOVERY_HOST = "all.api.radio-browser.info"
         const val HOST_SUFFIX = ".api.radio-browser.info"
-        const val RADIO_BROWSER_PARSER = "radio-browser"
     }
 }

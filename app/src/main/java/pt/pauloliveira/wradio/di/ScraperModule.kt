@@ -37,12 +37,15 @@ abstract class ScraperModule {
 @InstallIn(SingletonComponent::class)
 object ScraperNetworkModule {
 
+    private const val CONNECTION_TIMEOUT_SECONDS = 5L
+    private const val CALL_TIMEOUT_SECONDS = 10L
+
     @Provides
     @Singleton
     @ScraperHttpClient
     fun provideScraperHttpClient(): OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(5, TimeUnit.SECONDS)
-        .callTimeout(10, TimeUnit.SECONDS)
+        .connectTimeout(CONNECTION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(CONNECTION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
 }

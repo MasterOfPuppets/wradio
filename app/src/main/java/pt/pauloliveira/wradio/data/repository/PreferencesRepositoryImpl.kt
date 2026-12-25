@@ -15,14 +15,11 @@ class PreferencesRepositoryImpl @Inject constructor(
         val BUFFER_SECONDS_KEY = intPreferencesKey("buffer_seconds")
         val BLUETOOTH_AUTO_PAUSE_KEY = booleanPreferencesKey("bluetooth_auto_pause")
         val RESET_PENDING_KEY = booleanPreferencesKey("reset_pending")
-        const val DEFAULT_BUFFER_SECONDS = 30
-        const val DEFAULT_BLUETOOTH_AUTO_PAUSE = true
         val REPORT_PLAYED_STATIONS_KEY = booleanPreferencesKey("report_played_stations")
-        const val DEFAULT_REPORT_PLAYED_STATIONS = false
     }
     override fun getBufferSeconds(): Flow<Int> {
         return dataStore.data.map { preferences ->
-            preferences[BUFFER_SECONDS_KEY] ?: DEFAULT_BUFFER_SECONDS
+            preferences[BUFFER_SECONDS_KEY] ?: PreferencesRepository.DEFAULT_BUFFER_SECONDS
         }
     }
     override suspend fun setBufferSeconds(seconds: Int) {
@@ -32,7 +29,7 @@ class PreferencesRepositoryImpl @Inject constructor(
     }
     override fun getBluetoothAutoPause(): Flow<Boolean> {
         return dataStore.data.map { preferences ->
-            preferences[BLUETOOTH_AUTO_PAUSE_KEY] ?: DEFAULT_BLUETOOTH_AUTO_PAUSE
+            preferences[BLUETOOTH_AUTO_PAUSE_KEY] ?: PreferencesRepository.DEFAULT_BLUETOOTH_AUTO_PAUSE
         }
     }
     override suspend fun setBluetoothAutoPause(enabled: Boolean) {
@@ -42,7 +39,7 @@ class PreferencesRepositoryImpl @Inject constructor(
     }
     override fun getReportPlayedStations(): Flow<Boolean> {
         return dataStore.data.map { preferences ->
-            preferences[REPORT_PLAYED_STATIONS_KEY] ?: DEFAULT_REPORT_PLAYED_STATIONS
+            preferences[REPORT_PLAYED_STATIONS_KEY] ?: PreferencesRepository.DEFAULT_REPORT_PLAYED_STATIONS
         }
     }
     override suspend fun setReportPlayedStations(enabled: Boolean) {

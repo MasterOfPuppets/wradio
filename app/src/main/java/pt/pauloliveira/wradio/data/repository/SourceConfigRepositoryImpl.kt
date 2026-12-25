@@ -74,7 +74,11 @@ class SourceConfigRepositoryImpl @Inject constructor(
         if (!file.exists()) return null
         return try {
             adapter.fromJson(file.readText())
-        } catch (_: Exception) {
+        } catch (e: IOException) {
+            Log.w(TAG, "Discarding unreadable source config cache", e)
+            null
+        } catch (e: JsonDataException) {
+            Log.w(TAG, "Discarding invalid source config cache", e)
             null
         }
     }

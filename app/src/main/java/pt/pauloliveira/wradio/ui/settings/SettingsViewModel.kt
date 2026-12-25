@@ -3,12 +3,12 @@ package pt.pauloliveira.wradio.ui.settings
 import android.app.backup.BackupManager
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -23,7 +23,10 @@ import pt.pauloliveira.wradio.domain.repository.SourceConfigRepository
 import pt.pauloliveira.wradio.domain.repository.SourcesRefreshResult
 import pt.pauloliveira.wradio.domain.repository.StationRepository
 import pt.pauloliveira.wradio.service.connection.WRadioPlayerClient
+import pt.pauloliveira.wradio.ui.common.WhileUiSubscribed
 import javax.inject.Inject
+
+private const val TAG = "SettingsViewModel"
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -39,22 +42,22 @@ class SettingsViewModel @Inject constructor(
     val bufferSize: StateFlow<Int> = preferencesRepository.getBufferSeconds()
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = 30
+            started = WhileUiSubscribed,
+            initialValue = PreferencesRepository.DEFAULT_BUFFER_SECONDS
         )
 
     val bluetoothAutoPause: StateFlow<Boolean> = preferencesRepository.getBluetoothAutoPause()
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = true
+            started = WhileUiSubscribed,
+            initialValue = PreferencesRepository.DEFAULT_BLUETOOTH_AUTO_PAUSE
         )
 
     val reportPlayedStations: StateFlow<Boolean> = preferencesRepository.getReportPlayedStations()
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = false
+            started = WhileUiSubscribed,
+            initialValue = PreferencesRepository.DEFAULT_REPORT_PLAYED_STATIONS
         )
 
     fun saveReportPlayedStations(enabled: Boolean) {
@@ -126,6 +129,7 @@ class SettingsViewModel @Inject constructor(
                 val count = exportManager.exportToUri(uri, listName)
                 _exportImportState.value = ExportImportState.ExportSuccess(count)
             } catch (e: Exception) {
+                Log.w(TAG, "Export failed", e)
                 _exportImportState.value = ExportImportState.Error(e.message ?: "Export failed")
             }
         }
@@ -137,6 +141,7 @@ class SettingsViewModel @Inject constructor(
                 val result = exportManager.importFromUri(uri)
                 _exportImportState.value = ExportImportState.ImportSuccess(result)
             } catch (e: Exception) {
+                Log.w(TAG, "Import failed", e)
                 _exportImportState.value = ExportImportState.Error(e.message ?: "Import failed")
             }
         }

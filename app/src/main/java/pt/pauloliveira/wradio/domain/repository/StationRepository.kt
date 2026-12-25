@@ -8,21 +8,19 @@ interface StationRepository {
     fun getAllStations(): Flow<List<Station>>
     suspend fun getStation(uuid: String): Station?
 
-    /** Cria nova estação (UUID gerado internamente). Falha se já existe. */
+    /** Creates a manually added station with a new UUID. */
     suspend fun createStation(name: String, streamUrl: String, logoBlob: ByteArray? = null, countryCode: String? = null, tags: List<String> = emptyList()): Station
 
-    /** Importa estação da API (UUID vem da API). Falha se já existe. */
+    /** Saves a station keeping its UUID. Fails if it already exists. */
     suspend fun importStation(station: Station)
 
-    /** Actualiza campos editáveis. Valida nome e URL não vazios. */
+    /** Updates the editable fields. Fails if the name or URL is blank. */
     suspend fun updateStation(uuid: String, name: String, streamUrl: String, logoBlob: ByteArray? = null, countryCode: String? = null, tags: List<String> = emptyList())
 
-    /** Actualiza estatísticas de reprodução. */
     suspend fun updateStats(uuid: String, lastPlayed: Long?, totalPlayTime: Long)
 
     suspend fun markAsHls(uuid: String)
 
-    /** Apaga estação por UUID. */
     suspend fun deleteStation(uuid: String)
 
     suspend fun deleteAllStations()

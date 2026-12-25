@@ -45,6 +45,8 @@ class UnifiedSearchDataSource @Inject constructor(
     companion object {
         const val WEB_PAGE_SOURCE_ID = "web-page"
         private const val TAG = "UnifiedSearch"
+        private const val DEFAULT_RESULT_LIMIT = 50
+        private const val MAX_TAGS = 5
     }
 
     /**
@@ -53,7 +55,7 @@ class UnifiedSearchDataSource @Inject constructor(
      *
      * @throws IOException when nothing was found because no directory could be reached.
      */
-    suspend fun search(query: String, limit: Int = 50): List<SearchResult> {
+    suspend fun search(query: String, limit: Int = DEFAULT_RESULT_LIMIT): List<SearchResult> {
         val address = webAddressParser.parse(query) ?: return searchDirectories(query, limit)
         return coroutineScope {
             val directorySearch = async { isolateFailure { searchDirectories(address.searchTerm, limit) } }
@@ -113,8 +115,8 @@ class UnifiedSearchDataSource @Inject constructor(
 
     private fun searchSource(source: Source, query: String, limit: Int): List<SearchResult> =
         when (source.parser) {
-            "radio-browser" -> searchRadioBrowser(source, query, limit)
-            "shoutcast" -> searchShoutcast(source, query, limit)
+            Source.PARSER_RADIO_BROWSER -> searchRadioBrowser(source, query, limit)
+            Source.PARSER_SHOUTCAST -> searchShoutcast(source, query, limit)
             else -> emptyList()
         }
 
@@ -171,12 +173,12 @@ class UnifiedSearchDataSource @Inject constructor(
     private fun RadioBrowserInfoDto.toDomain(): Station {
         return Station(
             uuid = this.uuid,
-            name = this.name.trim().take(80),
+            name = this.name.trim().take(Station.MAX_NAME_LENGTH),
             streamUrl = this.url,
             logoBlob = null,
             faviconUrl = this.favicon,
             countryCode = this.countryCode,
-            tags = this.tags?.split(",")?.map { it.trim() }?.take(5) ?: emptyList(),
+            tags = this.tags?.split(",")?.map { it.trim() }?.take(MAX_TAGS) ?: emptyList(),
             lastPlayed = null,
             totalPlayTime = 0,
             isManuallyAdded = false,

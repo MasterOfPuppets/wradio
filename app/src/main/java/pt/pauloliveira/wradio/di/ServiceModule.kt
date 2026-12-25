@@ -22,11 +22,17 @@ import okhttp3.OkHttpClient
 import pt.pauloliveira.wradio.R
 import pt.pauloliveira.wradio.domain.repository.PreferencesRepository
 import pt.pauloliveira.wradio.service.SafeMediaSourceFactory
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 object ServiceModule {
+
+    private const val MILLIS_PER_SECOND = 1000
+    private const val BUFFER_TO_START_MS = 1500
+    private const val BUFFER_TO_RESUME_MS = 2000
+    private const val STREAM_TIMEOUT_SECONDS = 30L
 
     @Provides
     @Singleton
@@ -39,21 +45,21 @@ object ServiceModule {
         val bufferSeconds = runBlocking {
             preferencesRepository.getBufferSeconds().first()
         }
-        val bufferMs = bufferSeconds * 1000
+        val bufferMs = bufferSeconds * MILLIS_PER_SECOND
 
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
                 bufferMs,
                 bufferMs,
-                1500,
-                2000
+                BUFFER_TO_START_MS,
+                BUFFER_TO_RESUME_MS
             )
             .build()
 
-        // OkHttpClient dedicado para streaming - SEM logging interceptor
+        // No logging interceptor: it would buffer the endless stream body
         val streamingClient = OkHttpClient.Builder()
-            .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
-            .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .connectTimeout(STREAM_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(STREAM_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
 
         val userAgent = Util.getUserAgent(context, context.getString(R.string.app_name))
@@ -67,8 +73,7 @@ object ServiceModule {
             dataSourceFactory
         )
 
-        // AudioAttributes USAGE_MEDIA garante que o Android roteia o áudio
-        // para o output de media (bt_radio) e não para outros sinks (ex: ByteLink)
+        // USAGE_MEDIA makes Android route the audio to the media output rather than other sinks
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)

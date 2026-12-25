@@ -29,7 +29,7 @@ class ScrapedStationMapper @Inject constructor() {
         (listOf(page.siteName, stream.icyName, page.title).firstOrNull { isMeaningfulName(it) }
             ?: site.host.removePrefix("www."))
             .trim()
-            .take(MAX_NAME_LENGTH)
+            .take(Station.MAX_NAME_LENGTH)
 
     private fun isMeaningfulName(name: String?): Boolean =
         !name.isNullOrBlank() && !hasUndecodableCharacters(name) && name.trim().lowercase() !in GENERIC_STREAM_NAMES
@@ -38,7 +38,6 @@ class ScrapedStationMapper @Inject constructor() {
     private fun hasUndecodableCharacters(name: String): Boolean = name.contains(REPLACEMENT_CHARACTER)
 
     private companion object {
-        const val MAX_NAME_LENGTH = 80
         const val REPLACEMENT_CHARACTER = '\uFFFD'
         val GENERIC_STREAM_NAMES = setOf("no name", "unnamed", "unspecified name", "stream", "radio", "autodj")
     }

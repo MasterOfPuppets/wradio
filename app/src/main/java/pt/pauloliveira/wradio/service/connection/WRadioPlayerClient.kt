@@ -404,7 +404,7 @@ class WRadioPlayerClient @Inject constructor(
         _playerState.update { it.copy(isPlaying = false, isBuffering = false) }
     }
 
-    /** Para o player e limpa o state (card desaparece). Usar em DELETE/IMPORT/RESET. */
+    /** Stops the player and clears its state, which hides the mini player. */
     suspend fun stopAndClear() {
         diagnostics.log(event = "client.stop_and_clear")
         cancelBufferingWatchdog()

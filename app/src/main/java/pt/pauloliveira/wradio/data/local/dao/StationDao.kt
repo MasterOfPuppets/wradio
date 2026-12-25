@@ -19,11 +19,11 @@ interface StationDao {
     @Query("SELECT logoBlob FROM stations WHERE uuid = :uuid")
     suspend fun getLogoBlob(uuid: String): ByteArray?
 
-    // CREATE: nova estação — falha se UUID já existe
+    // Fails if the UUID already exists
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun createStation(station: StationEntity)
 
-    // UPDATE: só campos editáveis (nome, url, logo, country, tags)
+    // Only the fields the user can edit; a new URL also resets the HLS flag
     @Query("""
         UPDATE stations SET 
             name = :name, 
@@ -43,14 +43,12 @@ interface StationDao {
         tags: String
     )
 
-    // UPDATE STATS: só campos de estatísticas
     @Query("UPDATE stations SET lastPlayed = :lastPlayed, totalPlayTime = :totalPlayTime WHERE uuid = :uuid")
     suspend fun updateStats(uuid: String, lastPlayed: Long?, totalPlayTime: Long)
 
     @Query("UPDATE stations SET isHls = 1 WHERE uuid = :uuid")
     suspend fun markAsHls(uuid: String)
 
-    // DELETE por UUID
     @Query("DELETE FROM stations WHERE uuid = :uuid")
     suspend fun deleteStation(uuid: String)
 

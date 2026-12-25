@@ -1,6 +1,7 @@
 package pt.pauloliveira.wradio.service.diagnostics
 
 import android.content.Context
+import android.util.Log
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -18,6 +19,7 @@ import java.util.Locale
 class PlaybackDiagnosticsLogger(context: Context) {
 
     companion object {
+        private const val TAG = "PlaybackDiagnostics"
         private const val LOG_DIR = "logs"
         private const val LOG_FILE = "playback_diagnostics.log"
         private const val LOG_BAK_FILE = "playback_diagnostics.log.bak"
@@ -45,8 +47,9 @@ class PlaybackDiagnosticsLogger(context: Context) {
                 "$timestamp | $event | $detailText\n"
             }
             logFile.appendText(line)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             // Diagnostics logger must never crash playback flow.
+            Log.w(TAG, "Could not write diagnostics", e)
         }
     }
 

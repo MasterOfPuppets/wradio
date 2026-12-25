@@ -1,6 +1,5 @@
 package pt.pauloliveira.wradio.ui.explore
 
-import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,13 +56,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import pt.pauloliveira.wradio.R
 import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.service.connection.PlayerState
 import pt.pauloliveira.wradio.ui.common.StationLogo
+import pt.pauloliveira.wradio.ui.common.openUrl
 import pt.pauloliveira.wradio.ui.navigation.MainViewModel
+
+private const val MAX_VISIBLE_TAGS = 3
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -340,7 +341,7 @@ fun StationDetailSheet(
 
                     val subtitle = listOfNotNull(
                         station.countryCode,
-                        station.tags.take(3).joinToString(", ")
+                        station.tags.take(MAX_VISIBLE_TAGS).joinToString(", ")
                     ).joinToString(" • ")
                     if (subtitle.isNotBlank()) {
                         Text(
@@ -360,7 +361,7 @@ fun StationDetailSheet(
             ) {
                 InfoColumn(
                     label = stringResource(R.string.lbl_bitrate),
-                    value = if (station.bitrate > 0) "${station.bitrate} kbps" else "-"
+                    value = if (station.bitrate > 0) stringResource(R.string.value_bitrate, station.bitrate) else "-"
                 )
                 InfoColumn(
                     label = stringResource(R.string.lbl_codec),
@@ -378,12 +379,7 @@ fun StationDetailSheet(
                 Row(
                     modifier = Modifier
                         .clickable {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, station.homepage.toUri())
-                                context.startActivity(intent)
-                            } catch (e: Exception) {
-                                // Ignore invalid URLs
-                            }
+                            context.openUrl(station.homepage)
                         }
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically

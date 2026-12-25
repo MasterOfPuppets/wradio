@@ -17,6 +17,8 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
+    private const val TIMEOUT_SECONDS = 30L
+
     @Provides
     @Singleton
     fun provideMoshi(): Moshi {
@@ -35,8 +37,8 @@ object NetworkModule {
         return OkHttpClient.Builder()
             .addInterceptor(UserAgentInterceptor())
             .addInterceptor(logging)
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
     }
 }

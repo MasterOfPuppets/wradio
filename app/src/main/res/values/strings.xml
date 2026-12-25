@@ -18,6 +18,7 @@
     <string name="error_network">Could not reach the radio directory. Check your internet connection.</string>
     <string name="error_no_results">No radio found with: %1$s</string>
     <string name="lbl_bitrate">Bitrate</string>
+    <string name="value_bitrate">%1$d kbps</string>
     <string name="lbl_codec">Codec</string>
     <string name="lbl_votes">Votes</string>
     <string name="lbl_homepage">Homepage</string>

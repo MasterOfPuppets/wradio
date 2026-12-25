@@ -60,11 +60,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import pt.pauloliveira.wradio.BuildConfig
 import pt.pauloliveira.wradio.R
+import pt.pauloliveira.wradio.ui.common.openUrl
+
+private const val LICENSE_URL = "https://github.com/MasterOfPuppets/wradio/blob/main/LICENSE"
+private const val DEFAULT_EXPORT_NAME = "wradio-stations"
+private val BUFFER_OPTIONS_SECONDS = listOf(10, 30, 60, 120)
 
 @Composable
 fun SettingsScreen(
@@ -198,11 +202,7 @@ fun SettingsScreen(
                 onClick = {
                     val state = updateState
                     if (state is UpdateState.Available) {
-                        try {
-                            val intent = Intent(Intent.ACTION_VIEW, state.update.downloadUrl.toUri())
-                            context.startActivity(intent)
-                        } catch (_: Exception) {
-                        }
+                        context.openUrl(state.update.downloadUrl)
                     } else {
                         viewModel.checkForUpdate()
                     }
@@ -216,11 +216,7 @@ fun SettingsScreen(
                     onClick = {
                         val state = updateState
                         if (state is UpdateState.Available) {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, state.update.downloadUrl.toUri())
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                            }
+                            context.openUrl(state.update.downloadUrl)
                         }
                     }
                 )
@@ -229,14 +225,7 @@ fun SettingsScreen(
                 icon = Icons.Default.Description,
                 title = stringResource(R.string.settings_license),
                 subtitle = null,
-                onClick = {
-                    try {
-                        val intent = Intent(Intent.ACTION_VIEW, "https://github.com/MasterOfPuppets/wradio/blob/main/LICENSE".toUri())
-                        context.startActivity(intent)
-                    } catch (e: Exception) {
-                        // Ignore
-                    }
-                }
+                onClick = { context.openUrl(LICENSE_URL) }
             )
         }
 
@@ -368,7 +357,7 @@ fun SettingsScreen(
 
 private fun buildExportFileName(name: String): String {
     val sanitized = name.trim()
-        .ifBlank { "wradio-stations" }
+        .ifBlank { DEFAULT_EXPORT_NAME }
         .replace(Regex("[\\\\/:*?\"<>|]"), "_")
     return if (sanitized.lowercase().endsWith(".json")) sanitized else "$sanitized.json"
 }
@@ -427,7 +416,6 @@ fun BufferSelectionDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val options = listOf(10, 30, 60, 120)
 
     var selectedValue by remember { mutableIntStateOf(currentValue) }
     var showRestartConfirmation by remember { mutableStateOf(false) }
@@ -462,7 +450,7 @@ fun BufferSelectionDialog(
             title = { Text(stringResource(R.string.dialog_buffer_title)) },
             text = {
                 Column {
-                    options.forEach { seconds ->
+                    BUFFER_OPTIONS_SECONDS.forEach { seconds ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

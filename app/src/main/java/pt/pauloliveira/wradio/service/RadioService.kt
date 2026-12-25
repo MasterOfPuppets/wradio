@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pt.pauloliveira.wradio.R
 import pt.pauloliveira.wradio.data.remote.RadioBrowserClickReporter
 import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.domain.repository.PreferencesRepository
@@ -46,7 +47,8 @@ class RadioService : MediaLibraryService() {
     companion object {
         private const val MEDIA_ROOT_ID = "wradio_root"
         private const val MEDIA_MY_RADIOS_ID = "wradio_my_radios"
-        private const val DEFAULT_BLUETOOTH_AUTO_PAUSE = true
+        private const val MIN_LISTEN_THRESHOLD_MS = 60_000L
+        private const val MILLIS_PER_MINUTE = 60_000.0
     }
 
     @Inject
@@ -62,7 +64,6 @@ class RadioService : MediaLibraryService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var sessionStartTime: Long = 0
     private var currentPlayingUuid: String? = null
-    private val MIN_LISTEN_THRESHOLD = 60000L
 
     // Cached so the noisy broadcast can pause synchronously, before audio is rerouted to the speaker.
     private lateinit var bluetoothAutoPause: StateFlow<Boolean>
@@ -135,7 +136,7 @@ class RadioService : MediaLibraryService() {
                 .setMediaId(MEDIA_ROOT_ID)
                 .setMediaMetadata(
                     MediaMetadata.Builder()
-                        .setTitle("WRadio")
+                        .setTitle(getString(R.string.app_name))
                         .setIsBrowsable(true)
                         .setIsPlayable(false)
                         .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
@@ -160,7 +161,7 @@ class RadioService : MediaLibraryService() {
                         .setMediaId(MEDIA_MY_RADIOS_ID)
                         .setMediaMetadata(
                             MediaMetadata.Builder()
-                                .setTitle("My Radios")
+                                .setTitle(getString(R.string.nav_my_radio))
                                 .setIsBrowsable(true)
                                 .setIsPlayable(false)
                                 .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_RADIO_STATIONS)
@@ -210,7 +211,7 @@ class RadioService : MediaLibraryService() {
                 return Futures.immediateFuture(mediaItems)
             }
 
-            // Android Auto envia só mediaId — construir playlist completa para next/prev
+            // Android Auto only sends the mediaId; the full playlist is needed for next/previous
             val request = mediaItems.firstOrNull()
             return launchLibraryFuture {
                 val stations = loadStationsByPlayTime()
@@ -262,9 +263,9 @@ class RadioService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, librarySessionCallback).build()
         player.addListener(playerListener)
         bluetoothAutoPause = preferencesRepository.getBluetoothAutoPause()
-            .stateIn(serviceScope, SharingStarted.Eagerly, DEFAULT_BLUETOOTH_AUTO_PAUSE)
+            .stateIn(serviceScope, SharingStarted.Eagerly, PreferencesRepository.DEFAULT_BLUETOOTH_AUTO_PAUSE)
         reportPlayedStations = preferencesRepository.getReportPlayedStations()
-            .stateIn(serviceScope, SharingStarted.Eagerly, false)
+            .stateIn(serviceScope, SharingStarted.Eagerly, PreferencesRepository.DEFAULT_REPORT_PLAYED_STATIONS)
         registerBluetoothReceiver()
     }
 
@@ -329,9 +330,9 @@ class RadioService : MediaLibraryService() {
         sessionStartTime = 0
         currentPlayingUuid = null
 
-        if (durationMs < MIN_LISTEN_THRESHOLD) return
+        if (durationMs < MIN_LISTEN_THRESHOLD_MS) return
 
-        val minutesToAdd = round(durationMs / 60000.0).toLong()
+        val minutesToAdd = round(durationMs / MILLIS_PER_MINUTE).toLong()
         if (minutesToAdd > 0) {
             updateStationStatistics(uuidToUpdate, minutesToAdd)
         }

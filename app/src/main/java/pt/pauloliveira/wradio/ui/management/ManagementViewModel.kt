@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -12,6 +11,7 @@ import pt.pauloliveira.wradio.data.logo.StationLogoLoader
 import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.domain.repository.StationRepository
 import pt.pauloliveira.wradio.service.connection.WRadioPlayerClient
+import pt.pauloliveira.wradio.ui.common.WhileUiSubscribed
 import javax.inject.Inject
 
 @HiltViewModel
@@ -24,7 +24,7 @@ class ManagementViewModel @Inject constructor(
     val stations: StateFlow<List<Station>> = repository.getAllStations()
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
+            started = WhileUiSubscribed,
             initialValue = emptyList()
         )
 
@@ -58,7 +58,6 @@ class ManagementViewModel @Inject constructor(
                 tags = station.tags
             )
 
-            // Após update, reiniciar com dados novos
             if (currentPlaying?.uuid == station.uuid) {
                 val updatedStation = repository.getStation(station.uuid)
                 if (updatedStation != null) {

@@ -28,35 +28,45 @@ class CandidateRanker @Inject constructor() {
             config.ignoredHosts.any { candidate.url.host.isSameOrSubdomainOf(it) }
 
     private fun originScore(origin: CandidateOrigin): Int = when (origin) {
-        CandidateOrigin.START, CandidateOrigin.PLAYLIST_ENTRY -> 90
-        CandidateOrigin.MEDIA_ELEMENT -> 80
-        CandidateOrigin.FRAME, CandidateOrigin.POPUP -> 30
-        CandidateOrigin.SCRIPT, CandidateOrigin.ATTRIBUTE -> 10
+        CandidateOrigin.START, CandidateOrigin.PLAYLIST_ENTRY -> DIRECT_ORIGIN_SCORE
+        CandidateOrigin.MEDIA_ELEMENT -> MEDIA_ELEMENT_SCORE
+        CandidateOrigin.FRAME, CandidateOrigin.POPUP -> EMBEDDED_ORIGIN_SCORE
+        CandidateOrigin.SCRIPT, CandidateOrigin.ATTRIBUTE -> INDIRECT_ORIGIN_SCORE
         CandidateOrigin.LINK -> 0
     }
 
     private fun extensionScore(candidate: Candidate, config: ScraperConfig): Int = when (candidate.url.extension) {
-        in config.audioExtensions -> 100
-        in config.playlistExtensions -> 90
+        in config.audioExtensions -> AUDIO_EXTENSION_SCORE
+        in config.playlistExtensions -> PLAYLIST_EXTENSION_SCORE
         else -> 0
     }
 
     private fun hostScore(candidate: Candidate, config: ScraperConfig): Int {
         val host = candidate.url.host
-        if (config.streamHosts.any { host.isSameOrSubdomainOf(it) }) return 60
-        if (config.streamHostKeywords.any { host.contains(it) }) return 40
+        if (config.streamHosts.any { host.isSameOrSubdomainOf(it) }) return STREAM_HOST_SCORE
+        if (config.streamHostKeywords.any { host.contains(it) }) return STREAM_HOST_KEYWORD_SCORE
         return 0
     }
 
     private fun portScore(candidate: Candidate, config: ScraperConfig): Int =
-        if (candidate.url.port in config.streamPorts) 50 else 0
+        if (candidate.url.port in config.streamPorts) STREAM_PORT_SCORE else 0
 
     private fun pathScore(candidate: Candidate, config: ScraperConfig): Int {
         val path = candidate.url.encodedPath.lowercase()
-        return if (config.streamPathPatterns.any { path.contains(it) }) 30 else 0
+        return if (config.streamPathPatterns.any { path.contains(it) }) STREAM_PATH_SCORE else 0
     }
 
     private companion object {
         const val BASE_SCORE = 1
+        const val DIRECT_ORIGIN_SCORE = 90
+        const val MEDIA_ELEMENT_SCORE = 80
+        const val EMBEDDED_ORIGIN_SCORE = 30
+        const val INDIRECT_ORIGIN_SCORE = 10
+        const val AUDIO_EXTENSION_SCORE = 100
+        const val PLAYLIST_EXTENSION_SCORE = 90
+        const val STREAM_HOST_SCORE = 60
+        const val STREAM_HOST_KEYWORD_SCORE = 40
+        const val STREAM_PORT_SCORE = 50
+        const val STREAM_PATH_SCORE = 30
     }
 }

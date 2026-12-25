@@ -17,4 +17,8 @@ data class Station(
     val isManuallyAdded: Boolean = false,
     val tags: List<String> = emptyList(),
     val isHls: Boolean = false
-)
+) {
+    companion object {
+        const val MAX_NAME_LENGTH = 80
+    }
+}

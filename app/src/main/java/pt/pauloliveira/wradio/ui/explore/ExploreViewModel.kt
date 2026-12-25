@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -14,13 +13,16 @@ import kotlinx.coroutines.launch
 import pt.pauloliveira.wradio.data.logo.StationLogoLoader
 import pt.pauloliveira.wradio.data.remote.source.SearchResult
 import pt.pauloliveira.wradio.data.remote.source.UnifiedSearchDataSource
+import pt.pauloliveira.wradio.domain.model.Source
 import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.domain.repository.StationRepository
 import pt.pauloliveira.wradio.domain.repository.SourceConfigRepository
 import pt.pauloliveira.wradio.service.connection.WRadioPlayerClient
+import pt.pauloliveira.wradio.ui.common.WhileUiSubscribed
 import javax.inject.Inject
 
 private const val TAG = "ExploreViewModel"
+private const val SOURCE_LABEL_LENGTH = 2
 
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
@@ -75,7 +77,7 @@ class ExploreViewModel @Inject constructor(
         }
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = WhileUiSubscribed,
         initialValue = ExploreUiState.Idle
     )
 
@@ -144,10 +146,10 @@ class ExploreViewModel @Inject constructor(
     private fun sourceIdToLabel(sourceId: String): String {
         return when {
             sourceId == UnifiedSearchDataSource.WEB_PAGE_SOURCE_ID -> "WEB"
-            sourceId.startsWith("radio-browser") -> "RB"
-            sourceId.startsWith("shoutcast") -> "SC"
+            sourceId.startsWith(Source.PARSER_RADIO_BROWSER) -> "RB"
+            sourceId.startsWith(Source.PARSER_SHOUTCAST) -> "SC"
             sourceId.startsWith("icecast") -> "IC"
-            else -> sourceId.take(2).uppercase()
+            else -> sourceId.take(SOURCE_LABEL_LENGTH).uppercase()
         }
     }
 }
