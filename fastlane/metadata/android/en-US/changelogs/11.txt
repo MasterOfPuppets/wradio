@@ -1,0 +1,9 @@
+• Fixed crashes when importing stations from Explore
+• Playback recovers better from network drops, also with the screen off
+• Playback no longer jumps to the phone speaker if Bluetooth drops while buffering
+• The mini player shows playback started from Android Auto or headset buttons
+• Stations no longer break after a temporary stream failure
+• Stations added after a factory reset are kept
+• List import skips duplicates
+• Clear message when there is no internet connection
+• More station logos are found
