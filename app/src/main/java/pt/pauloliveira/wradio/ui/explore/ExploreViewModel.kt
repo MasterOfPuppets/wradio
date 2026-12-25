@@ -44,6 +44,9 @@ class ExploreViewModel @Inject constructor(
         }
     }
 
+    // The logo download delays the insert, so the same station could be imported again meanwhile.
+    private val importsInProgress = mutableSetOf<String>()
+
     private val _remoteResults = MutableStateFlow<List<SearchResult>>(emptyList())
     private val _searchState = MutableStateFlow<ExploreUiState>(ExploreUiState.Idle)
     val uiState: StateFlow<ExploreUiState> = combine(
@@ -61,13 +64,7 @@ class ExploreViewModel @Inject constructor(
         } else {
             val wrappers = remoteList.map { result ->
                 val remote = result.station
-                val localMatch = localList.find { it.uuid == remote.uuid }
-
-                val status = when {
-                    localMatch == null -> StationStatus.NotSaved
-                    localMatch.streamUrl != remote.streamUrl || localMatch.name != remote.name -> StationStatus.Conflict
-                    else -> StationStatus.Saved
-                }
+                val status = statusOf(remote, localList)
 
                 val sourceLabel = sourceIdToLabel(result.sourceId)
                 ExploreStationWrapper(remote, status, sourceLabel)
@@ -88,6 +85,10 @@ class ExploreViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = ExploreUiState.Idle
     )
+
+    // Matched by UUID only: a station the user renamed or re-pointed is still the same saved station.
+    private fun statusOf(remote: Station, localStations: List<Station>): StationStatus =
+        if (localStations.any { it.uuid == remote.uuid }) StationStatus.Saved else StationStatus.NotSaved
 
     fun search(query: String) {
         if (query.isBlank()) return
@@ -119,18 +120,26 @@ class ExploreViewModel @Inject constructor(
     }
 
     fun importStation(station: Station) {
+        if (!importsInProgress.add(station.uuid)) return
         viewModelScope.launch {
-            // Parar o player antes de importar
-            playerClient.stopAndClear()
-
-            val stationWithLogo = if (station.logoBlob == null && !station.faviconUrl.isNullOrBlank()) {
-                val blob = downloadAndResizeLogo(station.faviconUrl, preserveAspect = isFromWebPage(station))
-                station.copy(logoBlob = blob)
-            } else {
-                station
+            try {
+                importIfNotSaved(station)
+            } finally {
+                importsInProgress.remove(station.uuid)
             }
-            repository.importStation(stationWithLogo)
         }
+    }
+
+    private suspend fun importIfNotSaved(station: Station) {
+        if (repository.getStation(station.uuid) != null) return
+        playerClient.stopAndClear()
+        repository.importStation(withDownloadedLogo(station))
+    }
+
+    private suspend fun withDownloadedLogo(station: Station): Station {
+        if (station.logoBlob != null || station.faviconUrl.isNullOrBlank()) return station
+        val blob = downloadAndResizeLogo(station.faviconUrl, preserveAspect = isFromWebPage(station))
+        return station.copy(logoBlob = blob)
     }
 
     /** Explore results flagged as manual come from the web page scraper, whose logos are often wide banners. */

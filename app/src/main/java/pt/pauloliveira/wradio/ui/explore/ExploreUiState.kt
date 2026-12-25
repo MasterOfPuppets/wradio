@@ -26,6 +26,5 @@ data class ExploreStationWrapper(
 
 enum class StationStatus {
     NotSaved,
-    Saved,
-    Conflict
+    Saved
 }
