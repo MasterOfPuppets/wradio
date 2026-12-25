@@ -77,6 +77,8 @@ object ServiceModule {
         val player = ExoPlayer.Builder(context)
             .setMediaSourceFactory(mediaSourceFactory)
             .setLoadControl(loadControl)
+            // Without it the device may sleep while buffering with the screen off and never recover.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
         player.setAudioAttributes(audioAttributes, /* handleAudioFocus= */ true)
