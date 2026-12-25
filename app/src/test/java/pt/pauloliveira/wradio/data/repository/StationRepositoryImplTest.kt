@@ -2,6 +2,7 @@ package pt.pauloliveira.wradio.data.repository
 
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
@@ -14,18 +15,21 @@ import pt.pauloliveira.wradio.data.local.dao.StationDao
 import pt.pauloliveira.wradio.data.local.entity.StationEntity
 import pt.pauloliveira.wradio.data.remote.source.UnifiedSearchDataSource
 import pt.pauloliveira.wradio.domain.model.Station
+import pt.pauloliveira.wradio.domain.repository.PreferencesRepository
 
 class StationRepositoryImplTest {
 
     private lateinit var dao: StationDao
     private lateinit var searchDataSource: UnifiedSearchDataSource
+    private lateinit var preferencesRepository: PreferencesRepository
     private lateinit var repository: StationRepositoryImpl
 
     @Before
     fun setup() {
         dao = mockk(relaxed = true)
         searchDataSource = mockk(relaxed = true)
-        repository = StationRepositoryImpl(dao, searchDataSource)
+        preferencesRepository = mockk(relaxed = true)
+        repository = StationRepositoryImpl(dao, searchDataSource, preferencesRepository)
     }
 
     // === CREATE STATION ===
@@ -115,6 +119,28 @@ class StationRepositoryImplTest {
     fun `importStation rejects empty url`() = runTest {
         val station = makeStation(streamUrl = "")
         repository.importStation(station)
+    }
+
+    // === RESET PENDING FLAG ===
+
+    @Test
+    fun `createStation clears the reset pending flag before inserting`() = runTest {
+        repository.createStation("Radio", "http://radio.example/stream")
+
+        coVerifyOrder {
+            preferencesRepository.setResetPending(false)
+            dao.createStation(any())
+        }
+    }
+
+    @Test
+    fun `importStation clears the reset pending flag before inserting`() = runTest {
+        repository.importStation(makeStation())
+
+        coVerifyOrder {
+            preferencesRepository.setResetPending(false)
+            dao.createStation(any())
+        }
     }
 
     // === UPDATE STATION ===

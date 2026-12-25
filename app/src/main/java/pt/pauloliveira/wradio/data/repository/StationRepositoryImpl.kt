@@ -7,13 +7,15 @@ import pt.pauloliveira.wradio.data.local.entity.StationEntity
 import pt.pauloliveira.wradio.data.local.entity.toEntity
 import pt.pauloliveira.wradio.data.remote.source.UnifiedSearchDataSource
 import pt.pauloliveira.wradio.domain.model.Station
+import pt.pauloliveira.wradio.domain.repository.PreferencesRepository
 import pt.pauloliveira.wradio.domain.repository.StationRepository
 import java.util.UUID
 import javax.inject.Inject
 
 class StationRepositoryImpl @Inject constructor(
     private val dao: StationDao,
-    private val unifiedSearchDataSource: UnifiedSearchDataSource
+    private val unifiedSearchDataSource: UnifiedSearchDataSource,
+    private val preferencesRepository: PreferencesRepository
 ) : StationRepository {
 
     override fun getStationsByHistory(): Flow<List<Station>> {
@@ -59,7 +61,7 @@ class StationRepositoryImpl @Inject constructor(
             totalPlayTime = 0,
             isManuallyAdded = true
         )
-        dao.createStation(station)
+        insertStation(station)
         return station.toDomain()
     }
 
@@ -71,7 +73,16 @@ class StationRepositoryImpl @Inject constructor(
             totalPlayTime = 0,
             lastPlayed = null
         )
-        dao.createStation(entity)
+        insertStation(entity)
+    }
+
+    /**
+     * A station added after a factory reset must not be mistaken for restored backup data, which the
+     * user could then discard. The flag is cleared first so an interruption never leaves both in place.
+     */
+    private suspend fun insertStation(station: StationEntity) {
+        preferencesRepository.setResetPending(false)
+        dao.createStation(station)
     }
 
     override suspend fun updateStation(
