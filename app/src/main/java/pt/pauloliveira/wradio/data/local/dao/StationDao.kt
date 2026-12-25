@@ -10,12 +10,6 @@ import pt.pauloliveira.wradio.data.local.entity.StationEntity
 @Dao
 interface StationDao {
 
-    @Query("SELECT * FROM stations WHERE lastPlayed IS NOT NULL ORDER BY lastPlayed DESC")
-    fun getStationsByHistory(): Flow<List<StationEntity>>
-
-    @Query("SELECT * FROM stations WHERE totalPlayTime > 0 ORDER BY totalPlayTime DESC")
-    fun getStationsByUsage(): Flow<List<StationEntity>>
-
     @Query("SELECT * FROM stations ORDER BY name ASC")
     fun getAllStations(): Flow<List<StationEntity>>
 

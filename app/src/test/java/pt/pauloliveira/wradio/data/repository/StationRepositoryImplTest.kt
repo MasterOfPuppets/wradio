@@ -13,23 +13,20 @@ import org.junit.Before
 import org.junit.Test
 import pt.pauloliveira.wradio.data.local.dao.StationDao
 import pt.pauloliveira.wradio.data.local.entity.StationEntity
-import pt.pauloliveira.wradio.data.remote.source.UnifiedSearchDataSource
 import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.domain.repository.PreferencesRepository
 
 class StationRepositoryImplTest {
 
     private lateinit var dao: StationDao
-    private lateinit var searchDataSource: UnifiedSearchDataSource
     private lateinit var preferencesRepository: PreferencesRepository
     private lateinit var repository: StationRepositoryImpl
 
     @Before
     fun setup() {
         dao = mockk(relaxed = true)
-        searchDataSource = mockk(relaxed = true)
         preferencesRepository = mockk(relaxed = true)
-        repository = StationRepositoryImpl(dao, searchDataSource, preferencesRepository)
+        repository = StationRepositoryImpl(dao, preferencesRepository)
     }
 
     // === CREATE STATION ===

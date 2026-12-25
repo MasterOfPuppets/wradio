@@ -85,8 +85,4 @@ class HomeViewModel @Inject constructor(
             playerClient.play(currentList, startIndex)
         }
     }
-
-    fun addSampleStations() {
-        // Removed
-    }
 }

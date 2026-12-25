@@ -9,18 +9,13 @@ import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import pt.pauloliveira.wradio.BuildConfig
-import pt.pauloliveira.wradio.data.remote.RadioBrowserApi
 import pt.pauloliveira.wradio.data.remote.UserAgentInterceptor
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-
-    private const val BASE_URL = "https://de1.api.radio-browser.info/"
 
     @Provides
     @Singleton
@@ -43,19 +38,5 @@ object NetworkModule {
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .build()
-    }
-
-    @Provides
-    @Singleton
-    fun provideRadioBrowserApi(
-        moshi: Moshi,
-        client: OkHttpClient
-    ): RadioBrowserApi {
-        return Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
-            .client(client)
-            .build()
-            .create(RadioBrowserApi::class.java)
     }
 }

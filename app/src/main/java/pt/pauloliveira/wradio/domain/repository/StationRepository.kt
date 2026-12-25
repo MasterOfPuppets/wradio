@@ -5,8 +5,6 @@ import pt.pauloliveira.wradio.domain.model.Station
 
 interface StationRepository {
 
-    fun getStationsByHistory(): Flow<List<Station>>
-    fun getStationsByUsage(): Flow<List<Station>>
     fun getAllStations(): Flow<List<Station>>
     suspend fun getStation(uuid: String): Station?
 
@@ -27,6 +25,5 @@ interface StationRepository {
     /** Apaga estação por UUID. */
     suspend fun deleteStation(uuid: String)
 
-    suspend fun searchRemoteStations(query: String): List<Station>
     suspend fun deleteAllStations()
 }

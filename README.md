@@ -12,7 +12,7 @@ wRadio allows users to explore thousands of stations via the Radio Browser API, 
 *   **Dependency Injection:** [Hilt](https://dagger.dev/hilt/)
 *   **Asynchronous:** Coroutines & Flow
 *   **Network:**
-    *   [Retrofit](https://square.github.io/retrofit/) & [Moshi](https://github.com/square/moshi) (API)
+    *   [OkHttp](https://square.github.io/okhttp/) & [Moshi](https://github.com/square/moshi) (API)
     *   [OkHttp](https://square.github.io/okhttp/) (Custom Interceptors for ICY Metadata)
 *   **Database:** [Room](https://developer.android.com/training/data-storage/room) (SQLite abstraction)
 *   **Media Engine:** [Media3 / ExoPlayer](https://developer.android.com/media/media3)

@@ -422,9 +422,6 @@ class WRadioPlayerClient @Inject constructor(
         _playerState.update { PlayerState() }
     }
 
-    /** Absolute path of playback diagnostics file. Useful for support/export scripts. */
-    fun getDiagnosticsLogPath(): String = diagnostics.getAbsolutePath()
-
     private fun createMediaItem(station: Station, preview: Boolean = false): MediaItem {
         var cleanUrl = station.streamUrl
         if (cleanUrl.startsWith("icy://") || cleanUrl.startsWith("icyx://")) {

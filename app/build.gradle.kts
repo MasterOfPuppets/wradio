@@ -100,9 +100,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // --- Network (Retrofit & OkHttp) ---
-    implementation(libs.retrofit)
-    implementation(libs.converter.moshi)
+    // --- Network (OkHttp & Moshi) ---
     implementation(libs.moshi.kotlin)
     implementation(libs.okhttp.logging)
     implementation(libs.jsoup)
