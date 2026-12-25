@@ -66,7 +66,11 @@ class WRadioPlayerClient @Inject constructor(
 
     private var currentPlaylist: List<Station> = emptyList()
 
-    /** UUID of the station being retried as HLS; persisted as HLS once it reaches STATE_READY. */
+    /**
+     * UUID of the station being retried as HLS; persisted as HLS once it reaches STATE_READY.
+     * Must be cleared when the retry fails or a new playback starts: otherwise a later progressive
+     * playback of the same station would be persisted as HLS and never play again.
+     */
     private var hlsRetryUuid: String? = null
 
     /**
@@ -113,6 +117,7 @@ class WRadioPlayerClient @Inject constructor(
             )
             cancelBufferingWatchdog()
             if (retryAsHls(error)) return
+            hlsRetryUuid = null
             val friendlyMessage = getUserFriendlyErrorMessage(error)
             _playerState.update {
                 it.copy(
@@ -341,6 +346,7 @@ class WRadioPlayerClient @Inject constructor(
         )
         val ctrl = getController()
 
+        hlsRetryUuid = null
         currentPlaylist = stations
         if (stations.isNotEmpty()) {
             _playerState.update {
