@@ -37,7 +37,7 @@ class ManagementViewModelTest {
         playerClient = mockk(relaxed = true)
         every { repository.getAllStations() } returns flowOf(emptyList())
         every { playerClient.playerState } returns playerState
-        viewModel = ManagementViewModel(repository, playerClient)
+        viewModel = ManagementViewModel(repository, playerClient, mockk())
     }
 
     @After

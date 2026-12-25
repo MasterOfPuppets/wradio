@@ -2,13 +2,10 @@ package pt.pauloliveira.wradio.service.connection
 
 import android.content.ComponentName
 import android.content.Context
-import android.net.Uri
-import android.os.Bundle
 import android.util.Log
 import androidx.concurrent.futures.await
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -30,10 +27,10 @@ import kotlinx.coroutines.launch
 import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.domain.repository.StationRepository
 import pt.pauloliveira.wradio.service.RadioService
+import pt.pauloliveira.wradio.service.StationMediaItemFactory
 import pt.pauloliveira.wradio.service.diagnostics.PlaybackDiagnosticsLogger
 import javax.inject.Inject
 import javax.inject.Singleton
-import androidx.core.net.toUri
 
 @Singleton
 class WRadioPlayerClient @Inject constructor(
@@ -44,10 +41,6 @@ class WRadioPlayerClient @Inject constructor(
     companion object {
         const val EXTRA_STATION_UUID = "pt.pauloliveira.wradio.STATION_UUID"
         const val EXTRA_PREVIEW = "pt.pauloliveira.wradio.PREVIEW"
-
-        /** Forces the HLS source for stations flagged as HLS whose URL has no .m3u8 extension. */
-        fun hlsMimeTypeOrNull(station: Station): String? =
-            if (station.isHls) MimeTypes.APPLICATION_M3U8 else null
 
         /**
          * How long the player may stay in STATE_BUFFERING before the watchdog forces a retry.
@@ -166,7 +159,7 @@ class WRadioPlayerClient @Inject constructor(
         _playerState.update { it.copy(station = hlsStation, isBuffering = true, errorMsg = null) }
 
         val isPreview = ctrl.currentMediaItem?.mediaMetadata?.extras?.getBoolean(EXTRA_PREVIEW) ?: false
-        ctrl.replaceMediaItem(ctrl.currentMediaItemIndex, createMediaItem(hlsStation, isPreview))
+        ctrl.replaceMediaItem(ctrl.currentMediaItemIndex, StationMediaItemFactory.controllerItem(hlsStation, isPreview))
         ctrl.prepare()
         ctrl.play()
         return true
@@ -382,7 +375,7 @@ class WRadioPlayerClient @Inject constructor(
             }
         }
         val mediaItems = stations.map { station ->
-            createMediaItem(station, preview)
+            StationMediaItemFactory.controllerItem(station, preview)
         }
 
         ctrl.setMediaItems(mediaItems, startIndex, 0L)
@@ -420,35 +413,5 @@ class WRadioPlayerClient @Inject constructor(
         ctrl.clearMediaItems()
         currentPlaylist = emptyList()
         _playerState.update { PlayerState() }
-    }
-
-    private fun createMediaItem(station: Station, preview: Boolean = false): MediaItem {
-        var cleanUrl = station.streamUrl
-        if (cleanUrl.startsWith("icy://") || cleanUrl.startsWith("icyx://")) {
-            cleanUrl = cleanUrl.replace("icy://", "http://")
-                .replace("icyx://", "http://")
-        }
-
-        val extras = Bundle().apply {
-            putString(EXTRA_STATION_UUID, station.uuid)
-            putBoolean(EXTRA_PREVIEW, preview)
-        }
-
-        return MediaItem.Builder()
-            .setMediaId(station.uuid)
-            .setUri(cleanUrl)
-            .setMimeType(hlsMimeTypeOrNull(station))
-            .setRequestMetadata(
-                MediaItem.RequestMetadata.Builder()
-                    .setMediaUri(cleanUrl.toUri())
-                    .build()
-            )
-            .setMediaMetadata(
-                MediaMetadata.Builder()
-                    .setTitle(station.name)
-                    .setExtras(extras)
-                    .build()
-            )
-            .build()
     }
 }

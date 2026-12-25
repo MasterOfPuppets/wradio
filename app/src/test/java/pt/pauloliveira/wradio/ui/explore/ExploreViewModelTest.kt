@@ -97,6 +97,6 @@ class ExploreViewModelTest {
 
     private fun createViewModel(savedStations: List<Station> = emptyList()): ExploreViewModel {
         every { repository.getAllStations() } returns flowOf(savedStations)
-        return ExploreViewModel(repository, playerClient, mockk(relaxed = true), searchDataSource)
+        return ExploreViewModel(repository, playerClient, mockk(relaxed = true), searchDataSource, mockk())
     }
 }

@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Build
-import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -34,6 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pt.pauloliveira.wradio.data.remote.RadioBrowserClickReporter
+import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.domain.repository.PreferencesRepository
 import pt.pauloliveira.wradio.domain.repository.StationRepository
 import pt.pauloliveira.wradio.service.connection.WRadioPlayerClient
@@ -172,7 +172,7 @@ class RadioService : MediaLibraryService() {
                     )
                 }
                 MEDIA_MY_RADIOS_ID -> launchLibraryFuture {
-                    val mediaItems = loadStationsByPlayTime().map { buildBrowsableMediaItem(it) }
+                    val mediaItems = loadStationsByPlayTime().map { StationMediaItemFactory.browsableItem(it) }
                     LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), params)
                 }
                 else -> {
@@ -192,7 +192,7 @@ class RadioService : MediaLibraryService() {
             return launchLibraryFuture {
                 val station = repository.getAllStations().first().find { it.uuid == mediaId }
                 if (station != null) {
-                    LibraryResult.ofItem(buildPlayableMediaItem(station), null)
+                    LibraryResult.ofItem(StationMediaItemFactory.playableItem(station), null)
                 } else {
                     LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                 }
@@ -215,7 +215,7 @@ class RadioService : MediaLibraryService() {
             return launchLibraryFuture {
                 val stations = loadStationsByPlayTime()
                 val startId = resolveStartId(stations, request?.mediaId, request?.requestMetadata?.searchQuery)
-                rotateToStart(stations.map { buildPlayableMediaItem(it) }, startId)
+                rotateToStart(stations.map { StationMediaItemFactory.playableItem(it) }, startId)
             }
         }
 
@@ -225,7 +225,7 @@ class RadioService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = launchLibraryFuture {
             val stations = loadStationsByPlayTime()
-            val playlist = rotateToStart(stations.map { buildPlayableMediaItem(it) }, lastPlayedId(stations))
+            val playlist = rotateToStart(stations.map { StationMediaItemFactory.playableItem(it) }, lastPlayedId(stations))
             MediaSession.MediaItemsWithStartPosition(playlist, 0, C.TIME_UNSET)
         }
     }
@@ -233,81 +233,28 @@ class RadioService : MediaLibraryService() {
     private fun <T> launchLibraryFuture(block: suspend () -> T): ListenableFuture<T> =
         SuspendToFutureAdapter.launchFuture(serviceScope.coroutineContext) { block() }
 
-    private suspend fun loadStationsByPlayTime(): List<pt.pauloliveira.wradio.domain.model.Station> =
+    private suspend fun loadStationsByPlayTime(): List<Station> =
         repository.getAllStations().first().sortedByDescending { it.totalPlayTime }
 
     // Voice search ("play X on wRadio") arrives as a searchQuery without a mediaId.
-    private fun resolveStartId(stations: List<pt.pauloliveira.wradio.domain.model.Station>, mediaId: String?, searchQuery: String?): String? {
+    private fun resolveStartId(stations: List<Station>, mediaId: String?, searchQuery: String?): String? {
         if (searchQuery == null) return mediaId
         return findStationByName(stations, searchQuery)?.uuid ?: lastPlayedId(stations)
     }
 
-    private fun findStationByName(stations: List<pt.pauloliveira.wradio.domain.model.Station>, query: String): pt.pauloliveira.wradio.domain.model.Station? {
+    private fun findStationByName(stations: List<Station>, query: String): Station? {
         val normalizedQuery = query.trim()
         if (normalizedQuery.isEmpty()) return null
         return stations.firstOrNull { it.name.contains(normalizedQuery, ignoreCase = true) }
     }
 
-    private fun lastPlayedId(stations: List<pt.pauloliveira.wradio.domain.model.Station>): String? =
+    private fun lastPlayedId(stations: List<Station>): String? =
         stations.maxByOrNull { it.lastPlayed ?: 0L }?.uuid
 
     private fun rotateToStart(playlist: List<MediaItem>, mediaId: String?): MutableList<MediaItem> {
         val startIndex = playlist.indexOfFirst { it.mediaId == mediaId }
         if (startIndex <= 0) return playlist.toMutableList()
         return (playlist.subList(startIndex, playlist.size) + playlist.subList(0, startIndex)).toMutableList()
-    }
-
-    private fun buildBrowsableMediaItem(station: pt.pauloliveira.wradio.domain.model.Station): MediaItem {
-        val extras = Bundle().apply {
-            putString(WRadioPlayerClient.EXTRA_STATION_UUID, station.uuid)
-        }
-        val metadataBuilder = MediaMetadata.Builder()
-            .setTitle(station.name)
-            .setArtist(station.tags.firstOrNull() ?: "")
-            .setAlbumTitle(station.tags.firstOrNull() ?: "")
-            .setIsBrowsable(false)
-            .setIsPlayable(true)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
-            .setExtras(extras)
-        if (station.logoBlob != null) {
-            metadataBuilder.setArtworkUri(
-                pt.pauloliveira.wradio.data.content.LogoContentProvider.getLogoUri(station.uuid)
-            )
-        }
-        return MediaItem.Builder()
-            .setMediaId(station.uuid)
-            .setMediaMetadata(metadataBuilder.build())
-            .build()
-    }
-
-    private fun buildPlayableMediaItem(station: pt.pauloliveira.wradio.domain.model.Station): MediaItem {
-        var cleanUrl = station.streamUrl
-        if (cleanUrl.startsWith("icy://") || cleanUrl.startsWith("icyx://")) {
-            cleanUrl = cleanUrl.replace("icy://", "http://")
-                .replace("icyx://", "http://")
-        }
-        val extras = Bundle().apply {
-            putString(WRadioPlayerClient.EXTRA_STATION_UUID, station.uuid)
-        }
-        val metadataBuilder = MediaMetadata.Builder()
-            .setTitle(station.name)
-            .setArtist(station.tags.firstOrNull() ?: "")
-            .setAlbumTitle(station.tags.firstOrNull() ?: "")
-            .setIsBrowsable(false)
-            .setIsPlayable(true)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
-            .setExtras(extras)
-        if (station.logoBlob != null) {
-            metadataBuilder.setArtworkUri(
-                pt.pauloliveira.wradio.data.content.LogoContentProvider.getLogoUri(station.uuid)
-            )
-        }
-        return MediaItem.Builder()
-            .setMediaId(station.uuid)
-            .setUri(cleanUrl)
-            .setMimeType(WRadioPlayerClient.hlsMimeTypeOrNull(station))
-            .setMediaMetadata(metadataBuilder.build())
-            .build()
     }
 
     override fun onCreate() {

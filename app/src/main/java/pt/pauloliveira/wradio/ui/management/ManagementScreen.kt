@@ -72,6 +72,8 @@ fun ManagementScreen(
    if (showDialog) {
         AddEditStationDialog(
             stationToEdit = stationToEdit,
+            onLoadLogoFromUri = viewModel::loadLogo,
+            onLoadLogoFromUrl = viewModel::loadLogo,
             onDismiss = { showDialog = false },
             onSave = { name, url, logoBlob ->
                 if (stationToEdit == null) {
