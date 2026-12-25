@@ -93,6 +93,11 @@ class WRadioPlayerClient @Inject constructor(
             _playerState.update { it.copy(isPlaying = isPlaying) }
         }
 
+        // The watchdog gives up while paused, so it must be re-armed when resuming a stalled stream.
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (playWhenReady && _playerState.value.isBuffering) startBufferingWatchdog()
+        }
+
         override fun onPlaybackStateChanged(playbackState: Int) {
             diagnostics.log(
                 event = "client.player.on_playback_state_changed",
@@ -228,7 +233,8 @@ class WRadioPlayerClient @Inject constructor(
     /**
      * Called by the watchdog after BUFFERING_WATCHDOG_MS.
      * If the controller is still connected, restart the current stream from scratch
-     * (fresh HTTP connection — the old one is likely stale after a BT reconnect).
+     * (fresh HTTP connection — the old one is likely stale after a BT reconnect), keeping the
+     * playlist so next/previous still work. A paused player is left alone.
      * If the controller is disconnected, clear the stale state so the UI is unblocked.
      */
     private fun retryCurrentStream() {
@@ -248,15 +254,16 @@ class WRadioPlayerClient @Inject constructor(
             return
         }
 
-        if (!_playerState.value.isBuffering) return
+        if (!isStalled(ctrl)) return
 
-        val currentItem = ctrl.currentMediaItem ?: return
         Log.w(TAG, "Buffering watchdog fired — forcing stream retry")
         ctrl.stop()
-        ctrl.setMediaItem(currentItem)
+        ctrl.seekToDefaultPosition()
         ctrl.prepare()
-        ctrl.play()
     }
+
+    private fun isStalled(ctrl: MediaController): Boolean =
+        _playerState.value.isBuffering && ctrl.playWhenReady && ctrl.currentMediaItem != null
 
     private fun clearStaleController() {
         diagnostics.log(event = "client.controller.clear_stale")

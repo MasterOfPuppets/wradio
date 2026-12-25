@@ -15,9 +15,14 @@ import io.mockk.mockkConstructor
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -28,7 +33,7 @@ import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.domain.repository.StationRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class WRadioPlayerClientHlsRetryTest {
+class WRadioPlayerClientTest {
 
     @get:Rule
     val filesDir = TemporaryFolder()
@@ -90,9 +95,72 @@ class WRadioPlayerClientHlsRetryTest {
         coVerify(exactly = 0) { repository.markAsHls(any()) }
     }
 
+    @Test
+    fun `watchdog restarts a stalled stream without replacing the playlist`() = runTest {
+        givenStalledStream(playWhenReady = true)
+
+        waitForWatchdog()
+
+        verifyOrder {
+            controller.stop()
+            controller.seekToDefaultPosition()
+            controller.prepare()
+        }
+        verify(exactly = 0) { controller.setMediaItem(any()) }
+    }
+
+    @Test
+    fun `watchdog does not restart a paused stream`() = runTest {
+        givenStalledStream(playWhenReady = false)
+
+        waitForWatchdog()
+
+        verifyNotRestarted()
+    }
+
+    @Test
+    fun `watchdog is armed again when a stalled stream is resumed`() = runTest {
+        givenStalledStream(playWhenReady = false)
+        waitForWatchdog()
+
+        every { controller.playWhenReady } returns true
+        client.playerListener.onPlayWhenReadyChanged(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+        waitForWatchdog()
+
+        verify(exactly = 1) { controller.stop() }
+    }
+
+    @Test
+    fun `watchdog does nothing when the stream recovers in time`() = runTest {
+        givenStalledStream(playWhenReady = true)
+        client.playerListener.onPlaybackStateChanged(Player.STATE_READY)
+
+        waitForWatchdog()
+
+        verifyNotRestarted()
+    }
+
+    private fun TestScope.givenStalledStream(playWhenReady: Boolean) {
+        client.clientScope = CoroutineScope(StandardTestDispatcher(testScheduler))
+        every { controller.currentMediaItem } returns mockk()
+        every { controller.playWhenReady } returns playWhenReady
+        client.playerListener.onPlaybackStateChanged(Player.STATE_BUFFERING)
+    }
+
+    private fun TestScope.waitForWatchdog() {
+        advanceTimeBy(WRadioPlayerClient.BUFFERING_WATCHDOG_MS)
+        runCurrent()
+    }
+
+    private fun verifyNotRestarted() {
+        verify(exactly = 0) { controller.stop() }
+        verify(exactly = 0) { controller.prepare() }
+    }
+
     private fun mockAndroidFramework() {
         mockkStatic(Log::class, Uri::class, SystemClock::class)
         every { Log.e(any(), any()) } returns 0
+        every { Log.w(any(), any<String>()) } returns 0
         every { Uri.parse(any()) } returns mockk(relaxed = true)
         every { SystemClock.elapsedRealtime() } returns 0L
         mockkConstructor(Bundle::class)
