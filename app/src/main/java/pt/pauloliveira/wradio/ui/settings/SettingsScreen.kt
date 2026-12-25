@@ -449,7 +449,7 @@ fun BufferSelectionDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = { scope.launch { onSelected(selectedValue) } }) {
                     Text(stringResource(R.string.action_later))
                 }
             }
