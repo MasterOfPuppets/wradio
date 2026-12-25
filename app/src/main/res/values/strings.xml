@@ -15,7 +15,7 @@
 
     <!-- Explore Screen -->
     <string name="explore_search_hint">Search radio, tag, country or webpage address…</string>
-    <string name="error_network">network error: %1$s</string>
+    <string name="error_network">Could not reach the radio directory. Check your internet connection.</string>
     <string name="error_no_results">No radio found with: %1$s</string>
     <string name="lbl_bitrate">Bitrate</string>
     <string name="lbl_codec">Codec</string>
@@ -64,6 +64,7 @@
     <string name="settings_sources_desc">Check for new radio directories.</string>
     <string name="settings_sources_checking">Checking…</string>
     <string name="settings_sources_updated">Sources updated!</string>
+    <string name="settings_sources_failed">Could not check. Try again later.</string>
     <string name="settings_sources_up_to_date">Already up to date.</string>
     <string name="settings_group_data">Data &amp; Storage</string>
     <string name="settings_clear_data">Factory Reset</string>
@@ -155,6 +156,7 @@
 
     <!-- Update Check -->
     <string name="settings_update_checking">checking…</string>
+    <string name="settings_update_failed">could not check</string>
     <string name="settings_update_up_to_date">up to date</string>
     <string name="settings_update_available">New version available!</string>
     <string name="settings_update_tap_to_download">Tap to open download page.</string>

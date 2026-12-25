@@ -1,11 +1,12 @@
 package pt.pauloliveira.wradio.data.remote.source
 
+import android.util.Log
 import com.squareup.moshi.Moshi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -17,6 +18,7 @@ import pt.pauloliveira.wradio.domain.model.Source
 import pt.pauloliveira.wradio.domain.model.Station
 import pt.pauloliveira.wradio.domain.repository.SourceConfigRepository
 import pt.pauloliveira.wradio.domain.repository.StationPageScraper
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -42,20 +44,31 @@ class UnifiedSearchDataSource @Inject constructor(
 
     companion object {
         const val WEB_PAGE_SOURCE_ID = "web-page"
+        private const val TAG = "UnifiedSearch"
     }
 
     /**
      * A query that is a web address also scrapes that page for streams, and the directories are
      * searched by the address' domain name instead of the raw text.
+     *
+     * @throws IOException when nothing was found because no directory could be reached.
      */
     suspend fun search(query: String, limit: Int = 50): List<SearchResult> {
         val address = webAddressParser.parse(query) ?: return searchDirectories(query, limit)
         return coroutineScope {
-            val directoryResults = async { searchDirectories(address.searchTerm, limit) }
-            val pageResults = async { scrapePage(address) }
-            (directoryResults.await() + pageResults.await()).distinctBy { it.station.streamUrl }
+            val directorySearch = async { isolateFailure { searchDirectories(address.searchTerm, limit) } }
+            val pageResults = scrapePage(address)
+            val directoryResults = directoryResultsOrThrow(directorySearch.await(), pageResults)
+            (directoryResults + pageResults).distinctBy { it.station.streamUrl }
         }
     }
+
+    // Unreachable directories only matter when the page itself had nothing to offer.
+    private fun directoryResultsOrThrow(
+        directorySearch: Result<List<SearchResult>>,
+        pageResults: List<SearchResult>
+    ): List<SearchResult> =
+        if (pageResults.isEmpty()) directorySearch.getOrThrow() else directorySearch.getOrDefault(emptyList())
 
     private suspend fun scrapePage(address: WebAddress): List<SearchResult> =
         stationPageScraper.scrape(address.startUrls).map { SearchResult(it, WEB_PAGE_SOURCE_ID) }
@@ -70,38 +83,48 @@ class UnifiedSearchDataSource @Inject constructor(
             val primarySources = enabledSources.filter { !it.fallbackOnly }
             val fallbackSources = enabledSources.filter { it.fallbackOnly }
 
-            // Try primary sources first
-            val primaryResults = searchSources(primarySources, query, limit)
-
-            // If primary returned nothing, try fallbacks
-            val results = if (primaryResults.isEmpty()) {
-                searchSources(fallbackSources, query, limit)
+            val primaryOutcomes = searchSources(primarySources, query, limit)
+            val outcomes = if (resultsOf(primaryOutcomes).isEmpty()) {
+                primaryOutcomes + searchSources(fallbackSources, query, limit)
             } else {
-                primaryResults
+                primaryOutcomes
             }
+            requireAnyReachable(outcomes)
 
             // Deduplicate by streamUrl only
-            results.distinctBy { it.station.streamUrl }
+            resultsOf(outcomes).distinctBy { it.station.streamUrl }
         }
+
+    private fun resultsOf(outcomes: List<Result<List<SearchResult>>>): List<SearchResult> =
+        outcomes.flatMap { it.getOrDefault(emptyList()) }
+
+    private fun requireAnyReachable(outcomes: List<Result<List<SearchResult>>>) {
+        val firstFailure = outcomes.firstNotNullOfOrNull { it.exceptionOrNull() } ?: return
+        if (outcomes.all { it.isFailure }) throw IOException("No radio directory could be reached", firstFailure)
+    }
 
     private suspend fun searchSources(
         sources: List<Source>,
         query: String,
         limit: Int
-    ): List<SearchResult> = supervisorScope {
-        sources.map { source ->
-            async {
-                try {
-                    when (source.parser) {
-                        "radio-browser" -> searchRadioBrowser(source, query, limit)
-                        "shoutcast" -> searchShoutcast(source, query, limit)
-                        else -> emptyList()
-                    }
-                } catch (_: Exception) {
-                    emptyList()
-                }
-            }
-        }.awaitAll().flatten()
+    ): List<Result<List<SearchResult>>> = coroutineScope {
+        sources.map { source -> async { isolateFailure { searchSource(source, query, limit) } } }.awaitAll()
+    }
+
+    private fun searchSource(source: Source, query: String, limit: Int): List<SearchResult> =
+        when (source.parser) {
+            "radio-browser" -> searchRadioBrowser(source, query, limit)
+            "shoutcast" -> searchShoutcast(source, query, limit)
+            else -> emptyList()
+        }
+
+    private suspend fun <T> isolateFailure(block: suspend () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "Search source failed", e)
+        Result.failure(e)
     }
 
     private fun searchRadioBrowser(source: Source, query: String, limit: Int): List<SearchResult> {
@@ -123,18 +146,21 @@ class UnifiedSearchDataSource @Inject constructor(
                 "&limit=$limit&order=clickcount&reverse=true&hidebroken=true"
 
         val request = Request.Builder().url(url).build()
-        val response = okHttpClient.newCall(request).execute()
-        if (!response.isSuccessful) return emptyList()
-
-        val body = response.body?.string() ?: return emptyList()
+        val body = okHttpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code} from $baseUrl")
+            response.body?.string() ?: return emptyList()
+        }
         val type = com.squareup.moshi.Types.newParameterizedType(
             List::class.java, RadioBrowserInfoDto::class.java
         )
         val adapter = moshi.adapter<List<RadioBrowserInfoDto>>(type)
         val dtos = adapter.fromJson(body) ?: return emptyList()
 
-        return dtos.map { it.toDomain() }
+        return dtos.map { it.toDomain() }.filter { isImportable(it) }
     }
+
+    private fun isImportable(station: Station): Boolean =
+        station.name.isNotBlank() && station.streamUrl.isNotBlank()
 
     private fun searchShoutcast(source: Source, query: String, limit: Int): List<SearchResult> {
         // Shoutcast is disabled until API key is obtained

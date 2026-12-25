@@ -14,7 +14,7 @@ sealed interface ExploreUiState {
 
     sealed interface Error : ExploreUiState {
         data class NoResults(val query: String) : Error
-        data class Network(val message: String) : Error
+        data object Network : Error
     }
 }
 

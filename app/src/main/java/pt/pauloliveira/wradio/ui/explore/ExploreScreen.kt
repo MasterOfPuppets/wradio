@@ -127,7 +127,7 @@ fun ExploreScreen(
 
                 is ExploreUiState.Error.Network -> {
                     ErrorDisplay(
-                        message = stringResource(R.string.error_network, state.message)
+                        message = stringResource(R.string.error_network)
                     )
                 }
             }

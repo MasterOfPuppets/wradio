@@ -4,9 +4,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Build
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,6 +30,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import kotlin.math.roundToInt
 
+private const val TAG = "ExploreViewModel"
 private const val LOGO_SIZE = 128
 
 @HiltViewModel
@@ -106,8 +109,11 @@ class ExploreViewModel @Inject constructor(
                     _remoteResults.value = results
                     _searchState.value = ExploreUiState.Idle
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _searchState.value = ExploreUiState.Error.Network(e.message ?: "Unknown error")
+                Log.w(TAG, "Search failed", e)
+                _searchState.value = ExploreUiState.Error.Network
                 _remoteResults.value = emptyList()
             }
         }

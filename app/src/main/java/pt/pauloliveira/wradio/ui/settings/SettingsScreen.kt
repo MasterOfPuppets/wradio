@@ -191,6 +191,7 @@ fun SettingsScreen(
                 subtitle = when (updateState) {
                     is UpdateState.Checking -> "$appVersion (${stringResource(R.string.settings_update_checking)})"
                     is UpdateState.UpToDate -> "$appVersion (${stringResource(R.string.settings_update_up_to_date)})"
+                    is UpdateState.Failed -> "$appVersion (${stringResource(R.string.settings_update_failed)})"
                     is UpdateState.Available -> "$appVersion  ${(updateState as UpdateState.Available).update.latestVersion}"
                     else -> appVersion
                 },
@@ -248,6 +249,7 @@ fun SettingsScreen(
                 subtitle = when (sourcesRefreshState) {
                     is SourcesRefreshState.Loading -> stringResource(R.string.settings_sources_checking)
                     is SourcesRefreshState.Updated -> stringResource(R.string.settings_sources_updated)
+                    is SourcesRefreshState.Failed -> stringResource(R.string.settings_sources_failed)
                     is SourcesRefreshState.AlreadyUpToDate -> stringResource(R.string.settings_sources_up_to_date)
                     else -> stringResource(R.string.settings_sources_desc)
                 },

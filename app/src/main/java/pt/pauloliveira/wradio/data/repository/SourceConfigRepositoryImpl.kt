@@ -1,6 +1,8 @@
 package pt.pauloliveira.wradio.data.repository
 
 import android.content.Context
+import android.util.Log
+import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.Moshi
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +14,9 @@ import pt.pauloliveira.wradio.data.remote.dto.SourceDto
 import pt.pauloliveira.wradio.domain.model.Source
 import pt.pauloliveira.wradio.domain.model.SourceConfig
 import pt.pauloliveira.wradio.domain.repository.SourceConfigRepository
+import pt.pauloliveira.wradio.domain.repository.SourcesRefreshResult
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 
 class SourceConfigRepositoryImpl @Inject constructor(
@@ -22,6 +26,7 @@ class SourceConfigRepositoryImpl @Inject constructor(
 ) : SourceConfigRepository {
 
     companion object {
+        private const val TAG = "SourceConfig"
         private const val REMOTE_URL =
             "https://raw.githubusercontent.com/MasterOfPuppets/wradio/main/sources.json"
         private const val LOCAL_FILENAME = "sources_cache.json"
@@ -37,28 +42,31 @@ class SourceConfigRepositoryImpl @Inject constructor(
         bundled.toDomain()
     }
 
-    override suspend fun refreshFromRemote(): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun refreshFromRemote(): SourcesRefreshResult = withContext(Dispatchers.IO) {
         try {
-            val remote = fetchRemote() ?: return@withContext false
-            val current = readLocalCache() ?: readBundled()
-
-            if (remote.version > current.version) {
-                writeLocalCache(remote)
-                true
-            } else {
-                false
-            }
-        } catch (_: Exception) {
-            false
+            applyIfNewer(fetchRemote())
+        } catch (e: IOException) {
+            Log.w(TAG, "Remote source config unavailable", e)
+            SourcesRefreshResult.Failed
+        } catch (e: JsonDataException) {
+            Log.w(TAG, "Remote source config is invalid", e)
+            SourcesRefreshResult.Failed
         }
     }
 
-    private fun fetchRemote(): SourceConfigDto? {
+    private fun applyIfNewer(remote: SourceConfigDto): SourcesRefreshResult {
+        val current = readLocalCache() ?: readBundled()
+        if (remote.version <= current.version) return SourcesRefreshResult.UpToDate
+        writeLocalCache(remote)
+        return SourcesRefreshResult.Updated
+    }
+
+    private fun fetchRemote(): SourceConfigDto {
         val request = Request.Builder().url(REMOTE_URL).build()
-        val response = okHttpClient.newCall(request).execute()
-        if (!response.isSuccessful) return null
-        val body = response.body?.string() ?: return null
-        return adapter.fromJson(body)
+        return okHttpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code} fetching source config")
+            adapter.fromJson(response.body?.string().orEmpty()) ?: throw IOException("Empty source config")
+        }
     }
 
     private fun readLocalCache(): SourceConfigDto? {

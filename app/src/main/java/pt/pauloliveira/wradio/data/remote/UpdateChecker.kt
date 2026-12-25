@@ -1,11 +1,14 @@
 package pt.pauloliveira.wradio.data.remote
 
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONException
 import org.json.JSONObject
 import pt.pauloliveira.wradio.BuildConfig
+import java.io.IOException
 import javax.inject.Inject
 
 data class AppUpdate(
@@ -13,46 +16,58 @@ data class AppUpdate(
     val downloadUrl: String
 )
 
+sealed interface UpdateCheckResult {
+    data class Available(val update: AppUpdate) : UpdateCheckResult
+    data object UpToDate : UpdateCheckResult
+    data object Failed : UpdateCheckResult
+}
+
 class UpdateChecker @Inject constructor(
     private val okHttpClient: OkHttpClient
 ) {
     companion object {
+        private const val TAG = "UpdateChecker"
         private const val RELEASES_URL =
             "https://api.github.com/repos/MasterOfPuppets/wradio/releases/latest"
     }
 
-    /**
-     * Returns [AppUpdate] if a newer version is available, null otherwise.
-     */
-    suspend fun checkForUpdate(): AppUpdate? = withContext(Dispatchers.IO) {
+    suspend fun checkForUpdate(): UpdateCheckResult = withContext(Dispatchers.IO) {
         try {
-            val request = Request.Builder()
-                .url(RELEASES_URL)
-                .header("Accept", "application/vnd.github.v3+json")
-                .header("Cache-Control", "no-cache, no-store, must-revalidate")
-                .header("Pragma", "no-cache")
-                .build()
-
-            val response = okHttpClient.newCall(request).execute()
-            if (!response.isSuccessful) return@withContext null
-
-            val body = response.body?.string() ?: return@withContext null
-            val json = JSONObject(body)
-
-            val tagName = json.optString("tag_name", "").removePrefix("v")
-            val htmlUrl = json.optString("html_url", "")
-
-            if (tagName.isEmpty() || htmlUrl.isEmpty()) return@withContext null
-
-            if (isNewer(tagName, BuildConfig.VERSION_NAME)) {
-                AppUpdate(latestVersion = tagName, downloadUrl = htmlUrl)
-            } else {
-                null
-            }
-        } catch (_: Exception) {
-            null
+            resultFor(fetchLatestRelease())
+        } catch (e: IOException) {
+            Log.w(TAG, "Update check failed", e)
+            UpdateCheckResult.Failed
+        } catch (e: JSONException) {
+            Log.w(TAG, "Unexpected release data", e)
+            UpdateCheckResult.Failed
         }
     }
+
+    private fun fetchLatestRelease(): AppUpdate {
+        val request = Request.Builder()
+            .url(RELEASES_URL)
+            .header("Accept", "application/vnd.github.v3+json")
+            .header("Cache-Control", "no-cache, no-store, must-revalidate")
+            .header("Pragma", "no-cache")
+            .build()
+
+        return okHttpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code} fetching latest release")
+            parseRelease(JSONObject(response.body?.string().orEmpty()))
+        }
+    }
+
+    private fun parseRelease(json: JSONObject): AppUpdate = AppUpdate(
+        latestVersion = json.getString("tag_name").removePrefix("v"),
+        downloadUrl = json.getString("html_url")
+    )
+
+    private fun resultFor(latest: AppUpdate): UpdateCheckResult =
+        if (isNewer(latest.latestVersion, BuildConfig.VERSION_NAME)) {
+            UpdateCheckResult.Available(latest)
+        } else {
+            UpdateCheckResult.UpToDate
+        }
 
     private fun isNewer(remote: String, current: String): Boolean {
         val remoteParts = remote.split(".").mapNotNull { it.toIntOrNull() }

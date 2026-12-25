@@ -16,9 +16,11 @@ import pt.pauloliveira.wradio.data.export.ImportResult
 import pt.pauloliveira.wradio.data.export.StationExportManager
 import pt.pauloliveira.wradio.data.remote.AppUpdate
 import pt.pauloliveira.wradio.BuildConfig
+import pt.pauloliveira.wradio.data.remote.UpdateCheckResult
 import pt.pauloliveira.wradio.data.remote.UpdateChecker
 import pt.pauloliveira.wradio.domain.repository.PreferencesRepository
 import pt.pauloliveira.wradio.domain.repository.SourceConfigRepository
+import pt.pauloliveira.wradio.domain.repository.SourcesRefreshResult
 import pt.pauloliveira.wradio.domain.repository.StationRepository
 import pt.pauloliveira.wradio.service.connection.WRadioPlayerClient
 import javax.inject.Inject
@@ -89,11 +91,10 @@ class SettingsViewModel @Inject constructor(
     fun refreshSources() {
         viewModelScope.launch {
             _sourcesRefreshState.value = SourcesRefreshState.Loading
-            val updated = sourceConfigRepository.refreshFromRemote()
-            _sourcesRefreshState.value = if (updated) {
-                SourcesRefreshState.Updated
-            } else {
-                SourcesRefreshState.AlreadyUpToDate
+            _sourcesRefreshState.value = when (sourceConfigRepository.refreshFromRemote()) {
+                SourcesRefreshResult.Updated -> SourcesRefreshState.Updated
+                SourcesRefreshResult.UpToDate -> SourcesRefreshState.AlreadyUpToDate
+                SourcesRefreshResult.Failed -> SourcesRefreshState.Failed
             }
         }
     }
@@ -105,11 +106,10 @@ class SettingsViewModel @Inject constructor(
         if (!BuildConfig.UPDATE_CHECK_ENABLED) return
         viewModelScope.launch {
             _updateState.value = UpdateState.Checking
-            val update = updateChecker.checkForUpdate()
-            _updateState.value = if (update != null) {
-                UpdateState.Available(update)
-            } else {
-                UpdateState.UpToDate
+            _updateState.value = when (val result = updateChecker.checkForUpdate()) {
+                is UpdateCheckResult.Available -> UpdateState.Available(result.update)
+                UpdateCheckResult.UpToDate -> UpdateState.UpToDate
+                UpdateCheckResult.Failed -> UpdateState.Failed
             }
         }
     }
@@ -152,12 +152,14 @@ sealed interface SourcesRefreshState {
     data object Loading : SourcesRefreshState
     data object Updated : SourcesRefreshState
     data object AlreadyUpToDate : SourcesRefreshState
+    data object Failed : SourcesRefreshState
 }
 
 sealed interface UpdateState {
     data object Idle : UpdateState
     data object Checking : UpdateState
     data object UpToDate : UpdateState
+    data object Failed : UpdateState
     data class Available(val update: AppUpdate) : UpdateState
 }
 

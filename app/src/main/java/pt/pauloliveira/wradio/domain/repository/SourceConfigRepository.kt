@@ -2,6 +2,12 @@ package pt.pauloliveira.wradio.domain.repository
 
 import pt.pauloliveira.wradio.domain.model.SourceConfig
 
+enum class SourcesRefreshResult {
+    Updated,
+    UpToDate,
+    Failed
+}
+
 interface SourceConfigRepository {
 
     /**
@@ -11,8 +17,7 @@ interface SourceConfigRepository {
 
     /**
      * Checks remote for a newer version and updates local cache if found.
-     * Returns true if an update was applied.
      */
-    suspend fun refreshFromRemote(): Boolean
+    suspend fun refreshFromRemote(): SourcesRefreshResult
 }
 
