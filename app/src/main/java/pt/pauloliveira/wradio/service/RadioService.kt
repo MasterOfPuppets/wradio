@@ -75,9 +75,7 @@ class RadioService : MediaLibraryService() {
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                if (bluetoothAutoPause.value && player.isPlaying) {
-                    player.pause()
-                }
+                if (bluetoothAutoPause.value) pauseRequestedPlayback(player)
             }
         }
     }
@@ -404,6 +402,14 @@ class RadioService : MediaLibraryService() {
             }
         }
     }
+}
+
+/**
+ * Checks `playWhenReady` because `isPlaying` is false while buffering: playback would then resume on
+ * the phone speaker once the buffer fills.
+ */
+internal fun pauseRequestedPlayback(player: Player) {
+    if (player.playWhenReady) player.pause()
 }
 
 /**
